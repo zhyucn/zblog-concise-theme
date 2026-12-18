@@ -1059,26 +1059,25 @@ function frosted_beian()
 }
 
 /**
- * 后台左侧菜单：主题设置。
+ * 后台顶部导航：在「网站设置」后面追加主题设置入口。
  *
- * @param array $leftmenus 菜单项集合（引用传递）
+ * @param array $topmenus 顶部菜单项集合（引用传递）
  */
-function frosted_Admin_LeftMenu(&$leftmenus)
+function frosted_Admin_TopMenu(&$topmenus)
 {
     global $zbp;
 
-    $item = MakeLeftMenu(
+    $item = MakeTopMenu(
         'root',
         '主题设置',
         $zbp->host . 'zb_users/theme/frosted/manager.php',
-        'nav_frosted',
-        'aFrostedTheme',
         '',
+        'topmenu_frosted',
         'icon-brush-fill'
     );
 
     if ($item !== '') {
-        $leftmenus['nav_frosted'] = $item;
+        $topmenus['topmenu_frosted'] = $item;
     }
 }
 
@@ -1109,7 +1108,7 @@ function ActivePlugin_frosted()
 
     $zbp->LoadLanguage('theme', 'frosted');
 
-    Add_Filter_Plugin('Filter_Plugin_Admin_LeftMenu', 'frosted_Admin_LeftMenu');
+    Add_Filter_Plugin('Filter_Plugin_Admin_TopMenu', 'frosted_Admin_TopMenu');
     Add_Filter_Plugin('Filter_Plugin_Admin_ThemeMng_SubMenu', 'frosted_ThemeMng_SubMenu');
 }
 
