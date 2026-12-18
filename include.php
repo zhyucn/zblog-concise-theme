@@ -1,6 +1,6 @@
 <?php
 /**
- * Frosted 透明小清新 —— 主题入口文件
+ * Concise —— 主题入口文件
  *
  * 职责：
  * 1. 注册主题语言包与后台钩子（左侧菜单、主题管理子菜单）；
@@ -8,7 +8,7 @@
  * 3. 输出前台 CSS 变量、作者名片与兜底模块 HTML。
  *
  * @package frosted
- * @version 1.0.5.20
+ * @version 1.0.5.21
  */
 
 RegisterPlugin('frosted', 'ActivePlugin_frosted');
@@ -30,7 +30,7 @@ function frosted_defaults()
         'author_show'   => '1',
         'author_avatar' => '',
         'bg_image'      => '',
-        'rain_show'     => '1',
+        'rain_show'     => '0',
         'logo'          => '',
         'beian'         => '',
         'beian_url'     => 'https://beian.miit.gov.cn/',
@@ -43,7 +43,7 @@ function frosted_defaults()
         'seo_auto_keywords' => '1',
         'seo_canonical'     => '1',
         'seo_og'            => '1',
-        'calendar_github'   => '1',
+        'calendar_github'   => '0',
     );
 }
 

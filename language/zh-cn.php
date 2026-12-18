@@ -1,9 +1,9 @@
 <?php
 /**
- * Frosted 主题简体中文语言包。
+ * Concise 主题简体中文语言包。
  */
 return array(
-    'theme_name'         => 'Frosted 透明小清新',
+    'theme_name'         => 'Concise',
     'search_placeholder' => '搜索文章、标签或关键词…',
     'views'              => '阅读',
     'comments'           => '评论',

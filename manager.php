@@ -1,6 +1,6 @@
 <?php
 /**
- * Frosted 主题设置页
+ * Concise 主题设置页
  * 入口：后台 → 外观/主题管理 → 主题设置（左侧菜单同名项）
  *
  * @package frosted
@@ -426,7 +426,7 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
 <div id="divMain" class="fm-page">
 <div id="fmPage">
   <div class="fm-head">
-    <h2>Frosted 主题设置</h2>
+    <h2>Concise 主题设置</h2>
     <p>设置项已按类别整理为标签页，右侧为实时预览；保存后全站生效。恢复默认只重置配色与面板参数，Logo、作者头像、背景图片、SEO 设置、备案信息与页脚说明会保留。</p>
   </div>
 
@@ -549,7 +549,7 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
           </div>
 
           <div class="fm-row fm-row-rain">
-            <div class="fm-label"><b>下雨特效</b><span>背景上的雨丝动画，位于面板之下</span></div>
+            <div class="fm-label"><b>下雨特效</b><span>背景上的雨丝动画，位于面板之下，默认关闭</span></div>
             <label class="fm-switch">
               <input type="hidden" name="rain_show" value="0">
               <input type="checkbox" name="rain_show" value="1" id="in_rain_show"<?php echo ('1' === $val['rain_show']) ? ' checked' : ''; ?>>
@@ -657,7 +657,7 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
           <p class="fm-sub">控制侧栏「日历」模块的展示样式；关闭后恢复为 Z-Blog 默认的月历表格。</p>
 
           <div class="fm-row">
-            <div class="fm-label"><b>GitHub 风格日历</b><span>以文章发布热力图展示最近一年的发文情况</span></div>
+            <div class="fm-label"><b>GitHub 风格日历</b><span>以文章发布热力图展示最近一年的发文情况，默认关闭</span></div>
             <label class="fm-switch">
               <input type="hidden" name="calendar_github" value="0">
               <input type="checkbox" name="calendar_github" value="1" id="in_calendar_github"<?php echo ('1' === $val['calendar_github']) ? ' checked' : ''; ?>>

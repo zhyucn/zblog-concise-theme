@@ -1,9 +1,9 @@
 <?php
 /**
- * Frosted theme language pack (English).
+ * Concise theme language pack (English).
  */
 return array(
-    'theme_name'         => 'Frosted',
+    'theme_name'         => 'Concise',
     'search_placeholder' => 'Search posts, tags or keywords…',
     'views'              => 'views',
     'comments'           => 'comments',
