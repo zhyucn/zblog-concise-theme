@@ -163,7 +163,7 @@ if ('POST' === strtoupper($_SERVER['REQUEST_METHOD'])) {
 
     if ('reset' === $do) {
         // 恢复默认只重置配色与面板参数，保留 Logo、作者头像、背景图片、SEO 设置、备案信息与页脚说明。
-        $keep = array('logo', 'logo_title_show', 'author_avatar', 'bg_image', 'beian', 'beian_url', 'footer_text', 'seo_on', 'seo_title_sep', 'seo_keywords', 'seo_description', 'seo_auto_desc', 'seo_auto_keywords', 'seo_canonical', 'seo_og');
+        $keep = array('logo', 'brand_mode', 'author_avatar', 'bg_image', 'beian', 'beian_url', 'footer_text', 'seo_on', 'seo_title_sep', 'seo_keywords', 'seo_description', 'seo_auto_desc', 'seo_auto_keywords', 'seo_canonical', 'seo_og');
         foreach ($defaults as $key => $value) {
             if (in_array($key, $keep, true)) {
                 continue;
@@ -260,10 +260,11 @@ if ('POST' === strtoupper($_SERVER['REQUEST_METHOD'])) {
             } elseif ('card_radius' === $key) {
                 $input = (string) max(8, min(32, (int) $input));
             } elseif ('author_show' === $key || 'rain_show' === $key || 'calendar_github' === $key
-                || 'logo_title_show' === $key
                 || 'seo_on' === $key || 'seo_auto_desc' === $key || 'seo_auto_keywords' === $key
                 || 'seo_canonical' === $key || 'seo_og' === $key) {
                 $input = ('1' === $input) ? '1' : '0';
+            } elseif ('brand_mode' === $key) {
+                $input = in_array($input, array('logo', 'title', 'both'), true) ? $input : $value;
             } elseif ('seo_title_sep' === $key) {
                 $input = preg_replace('/[\r\n\t]+/', ' ', strip_tags($raw));
                 if (trim($input) === '') {
@@ -315,6 +316,7 @@ foreach ($defaults as $key => $value) {
     }
     $val[$key] = ('' === $stored) ? $value : $stored;
 }
+$val['brand_mode'] = concise_opt('brand_mode');
 $logo_url = concise_logo_url();
 $avatar_url = concise_author_avatar_url();
 $bg_image_url = concise_bg_image_url();
@@ -331,7 +333,7 @@ $fields = array(
 require ZBP_PATH . 'zb_system/admin/admin_header.php';
 require ZBP_PATH . 'zb_system/admin/admin_top.php';
 ?>
-<link rel="stylesheet" href="<?php echo concise_esc($zbp->host . 'zb_users/theme/Concise/style/admin.css?v=1.0'); ?>">
+<link rel="stylesheet" href="<?php echo concise_esc($zbp->host . 'zb_users/theme/Concise/style/admin.css?v=1.1'); ?>">
 
 <div id="divMain" class="fm-page">
 <div id="fmPage">
@@ -407,14 +409,13 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
               <p class="fm-hint" id="fmLogoName">PNG / JPG / WebP / GIF，≤ 2 MB；上传后立即生效。</p>
             </div>
           </div>
-          <div class="fm-row fm-row-logo-title">
-            <div class="fm-label"><b>显示 Logo 旁标题</b><span>页头 Logo 右侧的站点标题；已有 Logo 图片时可关闭，只显示 Logo</span></div>
-            <label class="fm-switch">
-              <input type="hidden" name="logo_title_show" value="0">
-              <input type="checkbox" name="logo_title_show" value="1" id="in_logo_title_show"<?php echo ('1' === $val['logo_title_show']) ? ' checked' : ''; ?>>
-              <i></i>
-            </label>
-            <span class="fm-hint" id="fmLogoTxt"><?php echo ('1' === $val['logo_title_show']) ? '已显示' : '已隐藏'; ?></span>
+          <div class="fm-row fm-row-brand-mode">
+            <div class="fm-label" id="fmBrandModeLabel"><b>页头品牌展示</b><span>自由选择页头显示 Logo、站点标题，或两者同时显示；未上传 Logo 时用站点首字徽标代替</span></div>
+            <div class="fm-modes" role="radiogroup" aria-labelledby="fmBrandModeLabel">
+              <label class="fm-mode"><input type="radio" name="brand_mode" value="logo"<?php echo ('logo' === $val['brand_mode']) ? ' checked' : ''; ?>><span>仅 Logo</span></label>
+              <label class="fm-mode"><input type="radio" name="brand_mode" value="title"<?php echo ('title' === $val['brand_mode']) ? ' checked' : ''; ?>><span>仅标题</span></label>
+              <label class="fm-mode"><input type="radio" name="brand_mode" value="both"<?php echo ('both' === $val['brand_mode']) ? ' checked' : ''; ?>><span>Logo + 标题</span></label>
+            </div>
           </div>
         </section>
 
@@ -823,7 +824,6 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
       });
     }
   }
-  bindSwitchText('in_logo_title_show', 'fmLogoTxt', '已显示', '已隐藏');
   bindSwitchText('in_seo_on', 'fmSeoOnTxt', '已启用', '已关闭');
   bindSwitchText('in_calendar_github', 'fmCalendarGithubTxt', '已开启', '已关闭');
   bindSwitchText('in_seo_auto_desc', 'fmSeoAutoDescTxt', '已开启', '已关闭');
@@ -831,14 +831,26 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
   bindSwitchText('in_seo_canonical', 'fmSeoCanonicalTxt', '已开启', '已关闭');
   bindSwitchText('in_seo_og', 'fmSeoOgTxt', '已开启', '已关闭');
 
-  var logoTitleSwitch = document.getElementById('in_logo_title_show');
+  var brandModes = document.querySelectorAll('input[name="brand_mode"]');
+  var pvBadge = document.querySelector('.fm-pv-badge');
   var pvTitle = document.querySelector('.fm-pv-title');
-  if (logoTitleSwitch && pvTitle) {
-    var syncPvTitle = function () {
-      pvTitle.style.display = logoTitleSwitch.checked ? '' : 'none';
+  if (brandModes.length && pvTitle) {
+    var syncPvBrand = function () {
+      var mode = 'both';
+      brandModes.forEach(function (radio) {
+        if (radio.checked) {
+          mode = radio.value;
+        }
+      });
+      if (pvBadge) {
+        pvBadge.style.display = (mode === 'title') ? 'none' : '';
+      }
+      pvTitle.style.display = (mode === 'logo') ? 'none' : '';
     };
-    logoTitleSwitch.addEventListener('change', syncPvTitle);
-    syncPvTitle();
+    brandModes.forEach(function (radio) {
+      radio.addEventListener('change', syncPvBrand);
+    });
+    syncPvBrand();
   }
 
   var logoFile = document.getElementById('fmLogoFile');

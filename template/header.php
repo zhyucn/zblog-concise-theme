@@ -31,14 +31,17 @@
   <div class="fr-shell fr-header-inner">
     <a class="fr-brand" href="{$host}" title="{$name}">
       {php}
+      $frBrandMode = concise_opt('brand_mode');
       $frLogo = concise_logo_url();
-      if ($frLogo !== '') {
-          echo '<span class="fr-brand-badge fr-brand-badge-logo" aria-hidden="true"><img src="' . concise_esc($frLogo) . '" alt=""></span>';
-      } else {
-          echo '<span class="fr-brand-badge" aria-hidden="true">' . concise_esc(concise_initial($GLOBALS['zbp']->name)) . '</span>';
+      if ('title' !== $frBrandMode) {
+          if ($frLogo !== '') {
+              echo '<span class="fr-brand-badge fr-brand-badge-logo" aria-hidden="true"><img src="' . concise_esc($frLogo) . '" alt=""></span>';
+          } else {
+              echo '<span class="fr-brand-badge" aria-hidden="true">' . concise_esc(concise_initial($GLOBALS['zbp']->name)) . '</span>';
+          }
       }
       {/php}
-      {if '1' === concise_opt('logo_title_show')}
+      {if 'logo' !== $frBrandMode}
       {if $type=='index' || $type=='category' || $type=='tag' || $type=='author' || $type=='date'}
       <h1 class="fr-brand-text"><span class="fr-brand-name">{$name}</span></h1>
       {else}

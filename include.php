@@ -8,7 +8,7 @@
  * 3. 输出前台 CSS 变量、作者名片与兜底模块 HTML。
  *
  * @package concise
- * @version 1.0
+ * @version 1.1
  */
 
 RegisterPlugin('Concise', 'ActivePlugin_concise');
@@ -32,7 +32,7 @@ function concise_defaults()
         'bg_image'      => '',
         'rain_show'     => '0',
         'logo'          => '',
-        'logo_title_show' => '1',
+        'brand_mode'    => 'both',
         'beian'         => '',
         'beian_url'     => 'https://beian.miit.gov.cn/',
         'footer_text'   => '',
@@ -65,6 +65,7 @@ function concise_opt($key = null)
         $opts = concise_defaults();
         if (isset($zbp)) {
             $cfg = $zbp->Config('Concise');
+            $has_brand_mode = isset($cfg->brand_mode) && trim((string) $cfg->brand_mode) !== '';
             foreach (array_keys($opts) as $k) {
                 if (!isset($cfg->$k)) {
                     continue;
@@ -81,6 +82,13 @@ function concise_opt($key = null)
                     $opts[$k] = trim($raw);
                 }
             }
+            // 兼容旧版「显示 Logo 旁标题」布尔开关：0 视为仅显示 Logo。
+            if (!$has_brand_mode && isset($cfg->logo_title_show) && '0' === trim((string) $cfg->logo_title_show)) {
+                $opts['brand_mode'] = 'logo';
+            }
+        }
+        if (!in_array($opts['brand_mode'], array('logo', 'title', 'both'), true)) {
+            $opts['brand_mode'] = 'both';
         }
     }
 
