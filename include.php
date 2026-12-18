@@ -8,7 +8,7 @@
  * 3. 输出前台 CSS 变量、作者名片与兜底模块 HTML。
  *
  * @package concise
- * @version 1.0.2
+ * @version 1.0.3
  */
 
 RegisterPlugin('Concise', 'ActivePlugin_concise');
@@ -36,6 +36,7 @@ function concise_defaults()
         'beian'         => '',
         'beian_url'     => 'https://beian.miit.gov.cn/',
         'footer_text'   => '',
+        'friends_data'  => '[]',
         'seo_on'            => '0',
         'seo_title_sep'     => ' - ',
         'seo_keywords'      => '',
@@ -847,34 +848,37 @@ function concise_nav_items()
 {
     global $zbp;
 
-    if (!isset($zbp->modulesbyfilename['navbar'])) {
-        return '';
+    $content = '';
+    if (isset($zbp->modulesbyfilename['navbar'])) {
+        $content = trim((string) $zbp->modulesbyfilename['navbar']->Content);
     }
+    if ($content !== '') {
+        $content = preg_replace('/\s+id=(["\'])[^"\']*\1/i', '', $content);
 
-    $content = trim((string) $zbp->modulesbyfilename['navbar']->Content);
-    if ($content === '') {
-        return '';
-    }
+        // 删除页面后系统 navbar 模块可能残留空链接条目，过滤掉避免渲染出空白按钮。
+        $content = preg_replace_callback(
+            '#<li\b[^>]*>.*?</li>#is',
+            function ($item) {
+                if (!preg_match('#<a\b[^>]*>(.*?)</a>#is', $item[0], $anchor)) {
+                    return $item[0];
+                }
+                $text = html_entity_decode(strip_tags($anchor[1]), ENT_QUOTES, 'UTF-8');
+                $text = trim(str_replace("\xc2\xa0", ' ', $text));
+                if ($text === '') {
+                    return '';
+                }
 
-    $content = preg_replace('/\s+id=(["\'])[^"\']*\1/i', '', $content);
-
-    // 删除页面后系统 navbar 模块可能残留空链接条目，过滤掉避免渲染出空白按钮。
-    $content = preg_replace_callback(
-        '#<li\b[^>]*>.*?</li>#is',
-        function ($item) {
-            if (!preg_match('#<a\b[^>]*>(.*?)</a>#is', $item[0], $anchor)) {
                 return $item[0];
-            }
-            $text = html_entity_decode(strip_tags($anchor[1]), ENT_QUOTES, 'UTF-8');
-            $text = trim(str_replace("\xc2\xa0", ' ', $text));
-            if ($text === '') {
-                return '';
-            }
+            },
+            $content
+        );
+        $content = trim($content);
+    }
 
-            return $item[0];
-        },
-        $content
-    );
+    // 在导航末尾（留言本等已有条目之后）追加「朋友」友情链接入口。
+    if (strpos($content, 'friends=1') === false) {
+        $content .= '<li class="navbar-item"><a href="' . concise_esc(concise_friends_url()) . '">' . concise_esc(concise_friends_label()) . '</a></li>';
+    }
 
     return trim($content);
 }
@@ -1114,6 +1118,498 @@ function concise_powered_by()
 }
 
 /**
+ * 「朋友」页面名称。
+ *
+ * @return string
+ */
+function concise_friends_label()
+{
+    global $zbp;
+
+    if (isset($zbp->lang['Concise']['friends']) && $zbp->lang['Concise']['friends'] !== '') {
+        return $zbp->lang['Concise']['friends'];
+    }
+
+    return '朋友';
+}
+
+/**
+ * 「朋友」页面地址。
+ *
+ * @return string
+ */
+function concise_friends_url()
+{
+    global $zbp;
+
+    $host = isset($zbp->host) ? (string) $zbp->host : '/';
+
+    return rtrim($host, '/') . '/?friends=1';
+}
+
+/**
+ * 清理友情链接文本字段。
+ *
+ * @param mixed $value 原始值
+ * @param int   $max   最大长度
+ *
+ * @return string
+ */
+function concise_friends_text($value, $max)
+{
+    $value = trim(strip_tags((string) $value));
+    $value = preg_replace('/\s+/', ' ', $value);
+    if ($value === null) {
+        $value = '';
+    }
+    if (function_exists('mb_substr')) {
+        return mb_substr($value, 0, $max, 'UTF-8');
+    }
+
+    return substr($value, 0, $max);
+}
+
+/**
+ * 校验并补全友情链接地址，只允许 http / https。
+ *
+ * @param mixed $url 原始地址
+ *
+ * @return string 合法地址，非法时返回空字符串
+ */
+function concise_friends_clean_url($url)
+{
+    $url = trim(strip_tags((string) $url));
+    if ($url === '') {
+        return '';
+    }
+    if (strpos($url, '//') === 0) {
+        $url = 'https:' . $url;
+    } elseif (!preg_match('#^[a-zA-Z][a-zA-Z0-9+.\-]*:#', $url)) {
+        $url = 'https://' . ltrim($url, '/');
+    }
+    if (!preg_match('#^https?://#i', $url)) {
+        return '';
+    }
+    if (filter_var($url, FILTER_VALIDATE_URL) === false) {
+        return '';
+    }
+    $host = parse_url($url, PHP_URL_HOST);
+    if (!$host) {
+        return '';
+    }
+
+    return $url;
+}
+
+/**
+ * 读取全部友情链接（待审核 + 已通过）。
+ *
+ * @return array
+ */
+function concise_friends_load()
+{
+    $raw = (string) concise_opt('friends_data');
+    $items = json_decode($raw, true);
+    if (!is_array($items)) {
+        return array();
+    }
+
+    $list = array();
+    foreach ($items as $item) {
+        if (!is_array($item)) {
+            continue;
+        }
+        $name = concise_friends_text(isset($item['name']) ? $item['name'] : '', 60);
+        $url = concise_friends_clean_url(isset($item['url']) ? $item['url'] : '');
+        if ($name === '' || $url === '') {
+            continue;
+        }
+        $id = isset($item['id']) ? preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $item['id']) : '';
+        if ($id === '') {
+            $id = 'f-' . substr(md5($url . $name), 0, 12);
+        }
+        $list[] = array(
+            'id'     => $id,
+            'name'   => $name,
+            'url'    => $url,
+            'desc'   => concise_friends_text(isset($item['desc']) ? $item['desc'] : '', 200),
+            'avatar' => concise_friends_clean_url(isset($item['avatar']) ? $item['avatar'] : ''),
+            'status' => (isset($item['status']) && 'approved' === $item['status']) ? 'approved' : 'pending',
+            'time'   => isset($item['time']) ? (int) $item['time'] : 0,
+        );
+    }
+
+    return $list;
+}
+
+/**
+ * 保存友情链接列表到主题配置。
+ *
+ * @param array $items 列表
+ */
+function concise_friends_save($items)
+{
+    global $zbp;
+
+    $cfg = $zbp->Config('Concise');
+    $cfg->friends_data = json_encode(array_values($items), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $cfg->Save();
+    if (isset($zbp)) {
+        $zbp->SaveCache();
+    }
+}
+
+/**
+ * 校验新提交的友情链接。
+ *
+ * @param array  $input 字段：name / url / desc / avatar
+ * @param string $error 错误信息
+ *
+ * @return array|false
+ */
+function concise_friends_validate($input, &$error)
+{
+    $error = '';
+
+    $name = concise_friends_text(isset($input['name']) ? $input['name'] : '', 60);
+    $desc = concise_friends_text(isset($input['desc']) ? $input['desc'] : '', 200);
+    $url_raw = isset($input['url']) ? trim(strip_tags((string) $input['url'])) : '';
+    $avatar_raw = isset($input['avatar']) ? trim(strip_tags((string) $input['avatar'])) : '';
+
+    if ($name === '') {
+        $error = '请填写网站名称。';
+
+        return false;
+    }
+    if ($url_raw === '') {
+        $error = '请填写网站地址。';
+
+        return false;
+    }
+
+    $url = concise_friends_clean_url($url_raw);
+    if ($url === '') {
+        $error = '网站地址格式不正确，请填写 http:// 或 https:// 开头的完整地址。';
+
+        return false;
+    }
+
+    $avatar = '';
+    if ($avatar_raw !== '') {
+        $avatar = concise_friends_clean_url($avatar_raw);
+        if ($avatar === '') {
+            $error = '头像地址格式不正确，请填写 http:// 或 https:// 开头的图片地址。';
+
+            return false;
+        }
+    }
+
+    return array(
+        'name'   => $name,
+        'url'    => $url,
+        'desc'   => $desc,
+        'avatar' => $avatar,
+    );
+}
+
+/**
+ * 判断某个网址是否已提交或已收录。
+ *
+ * @param string     $url   网址
+ * @param array|null $items 现有列表
+ *
+ * @return bool
+ */
+function concise_friends_exists($url, $items = null)
+{
+    if ($items === null) {
+        $items = concise_friends_load();
+    }
+    $target = strtolower(rtrim($url, '/'));
+    foreach ($items as $item) {
+        if (strtolower(rtrim($item['url'], '/')) === $target) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/**
+ * 新增一条友情链接。
+ *
+ * @param array  $fields 已校验字段
+ * @param string $status pending / approved
+ *
+ * @return string 新条目 ID
+ */
+function concise_friends_add($fields, $status = 'pending')
+{
+    $items = concise_friends_load();
+    $id = 'f' . date('YmdHis') . '-' . bin2hex(random_bytes(4));
+    $items[] = array(
+        'id'     => $id,
+        'name'   => $fields['name'],
+        'url'    => $fields['url'],
+        'desc'   => isset($fields['desc']) ? $fields['desc'] : '',
+        'avatar' => isset($fields['avatar']) ? $fields['avatar'] : '',
+        'status' => ('approved' === $status) ? 'approved' : 'pending',
+        'time'   => time(),
+    );
+    concise_friends_save($items);
+
+    return $id;
+}
+
+/**
+ * 更新友情链接审核状态。
+ *
+ * @param string $id     ID
+ * @param string $status pending / approved
+ *
+ * @return bool
+ */
+function concise_friends_set_status($id, $status)
+{
+    $items = concise_friends_load();
+    $changed = false;
+    foreach ($items as $key => $item) {
+        if ($item['id'] === $id) {
+            $items[$key]['status'] = ('approved' === $status) ? 'approved' : 'pending';
+            $changed = true;
+            break;
+        }
+    }
+    if ($changed) {
+        concise_friends_save($items);
+    }
+
+    return $changed;
+}
+
+/**
+ * 删除一条友情链接。
+ *
+ * @param string $id ID
+ *
+ * @return bool
+ */
+function concise_friends_delete($id)
+{
+    $items = concise_friends_load();
+    $out = array();
+    $changed = false;
+    foreach ($items as $item) {
+        if ($item['id'] === $id) {
+            $changed = true;
+            continue;
+        }
+        $out[] = $item;
+    }
+    if ($changed) {
+        concise_friends_save($out);
+    }
+
+    return $changed;
+}
+
+/**
+ * 跳转回「朋友」页面。
+ *
+ * @param string $query 追加查询串
+ */
+function concise_friends_redirect($query)
+{
+    $target = concise_friends_url();
+    if ($query !== '') {
+        $target .= '&' . $query;
+    }
+    header('Location: ' . $target);
+    exit;
+}
+
+/**
+ * 输出已通过审核的友情链接列表。
+ *
+ * @return string
+ */
+function concise_friends_list_html()
+{
+    $approved = array();
+    foreach (concise_friends_load() as $item) {
+        if ('approved' === $item['status']) {
+            $approved[] = $item;
+        }
+    }
+    if (count($approved) === 0) {
+        return '<p class="fr-friends-empty">还没有收录朋友，欢迎提交申请。</p>';
+    }
+
+    $html = '<ul class="fr-friends-grid">';
+    foreach ($approved as $item) {
+        $url = concise_esc($item['url']);
+        $name = concise_esc($item['name']);
+        $html .= '<li class="fr-friend">';
+        $html .= '<a class="fr-friend-avatar" href="' . $url . '" target="_blank" rel="noopener nofollow">';
+        $html .= '<span class="fr-friend-initial" aria-hidden="true">' . concise_esc(concise_initial($item['name'])) . '</span>';
+        if ($item['avatar'] !== '') {
+            $html .= '<img src="' . concise_esc($item['avatar']) . '" alt="" loading="lazy" data-fr-hide-on-error="1">';
+        }
+        $html .= '</a>';
+        $html .= '<div class="fr-friend-info">';
+        $html .= '<h3 class="fr-friend-name"><a href="' . $url . '" target="_blank" rel="noopener nofollow">' . $name . '</a></h3>';
+        if ($item['desc'] !== '') {
+            $html .= '<p class="fr-friend-desc">' . concise_esc($item['desc']) . '</p>';
+        }
+        $html .= '</div>';
+        $html .= '</li>';
+    }
+    $html .= '</ul>';
+
+    return $html;
+}
+
+/**
+ * 输出友情链接申请表单。
+ *
+ * @return string
+ */
+function concise_friends_form_html()
+{
+    global $zbp;
+
+    $state = (isset($GLOBALS['concise_friends_page']) && is_array($GLOBALS['concise_friends_page']))
+        ? $GLOBALS['concise_friends_page']
+        : array();
+    $notice = isset($state['notice']) ? (string) $state['notice'] : '';
+    $notice_type = isset($state['notice_type']) ? (string) $state['notice_type'] : '';
+    $form = isset($state['form']) && is_array($state['form'])
+        ? $state['form']
+        : array('name' => '', 'url' => '', 'desc' => '', 'avatar' => '');
+
+    $html = '';
+    if ($notice !== '') {
+        $class = ('ok' === $notice_type) ? 'fr-notice fr-notice-ok' : 'fr-notice fr-notice-error';
+        $role = ('ok' === $notice_type) ? 'status' : 'alert';
+        $html .= '<p class="' . $class . '" role="' . $role . '">' . concise_esc($notice) . '</p>';
+    }
+
+    $html .= '<form class="fr-friends-form" method="post" action="' . concise_esc(concise_friends_url()) . '#apply">';
+    $html .= '<input type="hidden" name="csrfToken" value="' . concise_esc($zbp->GetCSRFToken('friends')) . '">';
+    $html .= '<input type="hidden" name="friends_action" value="apply">';
+    $html .= '<div class="fr-hp" aria-hidden="true"><label for="frFriendWebsite">请勿填写</label><input type="text" id="frFriendWebsite" name="website" value="" tabindex="-1" autocomplete="off"></div>';
+
+    $html .= '<div class="fr-form-row"><label for="frFriendName">网站名称<span class="fr-req">*</span></label>';
+    $html .= '<input class="fr-input" type="text" id="frFriendName" name="friend_name" value="' . concise_esc($form['name']) . '" maxlength="60" placeholder="例如：knmo 的博客" required></div>';
+
+    $html .= '<div class="fr-form-row"><label for="frFriendUrl">网站地址<span class="fr-req">*</span></label>';
+    $html .= '<input class="fr-input" type="text" id="frFriendUrl" name="friend_url" value="' . concise_esc($form['url']) . '" maxlength="300" inputmode="url" placeholder="https://example.com" required></div>';
+
+    $html .= '<div class="fr-form-row"><label for="frFriendDesc">网站介绍</label>';
+    $html .= '<textarea class="fr-input fr-friends-desc" id="frFriendDesc" name="friend_desc" maxlength="200" rows="3" placeholder="用一两句话介绍你的网站">' . concise_esc($form['desc']) . '</textarea></div>';
+
+    $html .= '<div class="fr-form-row"><label for="frFriendAvatar">头像地址</label>';
+    $html .= '<input class="fr-input" type="text" id="frFriendAvatar" name="friend_avatar" value="' . concise_esc($form['avatar']) . '" maxlength="500" inputmode="url" placeholder="https://example.com/avatar.png（选填）"></div>';
+
+    $html .= '<div class="fr-form-actions"><button type="submit" class="fr-btn fr-btn-primary">提交申请</button>';
+    $html .= '<p class="fr-form-note">提交后需站长审核通过，才会显示在朋友列表中。</p></div>';
+    $html .= '</form>';
+
+    return $html;
+}
+
+/**
+ * 拦截「朋友」页面请求并渲染独立模板。
+ *
+ * @param string $original_url 原始 URL
+ * @param string $url          路由路径
+ *
+ * @return void|bool
+ */
+function concise_ViewAuto_Begin($original_url, $url)
+{
+    global $zbp;
+
+    $path = trim((string) $url, '/');
+    $is_friends = (isset($_GET['friends']) && !is_array($_GET['friends']) && (string) $_GET['friends'] === '1')
+        || 'friends' === $path;
+    if (!$is_friends) {
+        return;
+    }
+
+    $state = array(
+        'notice'      => '',
+        'notice_type' => '',
+        'form'        => array('name' => '', 'url' => '', 'desc' => '', 'avatar' => ''),
+    );
+
+    if ('POST' === strtoupper($_SERVER['REQUEST_METHOD'])) {
+        $action = (isset($_POST['friends_action']) && !is_array($_POST['friends_action']))
+            ? (string) $_POST['friends_action']
+            : '';
+        if ('apply' === $action) {
+            $read = function ($key, $max) {
+                if (!isset($_POST[$key]) || is_array($_POST[$key])) {
+                    return '';
+                }
+
+                return concise_friends_text($_POST[$key], $max);
+            };
+            $state['form'] = array(
+                'name'   => $read('friend_name', 60),
+                'url'    => $read('friend_url', 300),
+                'desc'   => $read('friend_desc', 200),
+                'avatar' => $read('friend_avatar', 500),
+            );
+            $token = (isset($_POST['csrfToken']) && !is_array($_POST['csrfToken']))
+                ? (string) $_POST['csrfToken']
+                : '';
+            $hp = (isset($_POST['website']) && !is_array($_POST['website']))
+                ? trim((string) $_POST['website'])
+                : '';
+
+            if ($hp !== '') {
+                // 蜜罐字段被填写，静默按成功处理。
+                concise_friends_redirect('sent=1');
+            }
+            if (!$zbp->VerifyCSRFToken($token, 'friends')) {
+                $state['notice'] = '表单已过期，请刷新页面后重新提交。';
+                $state['notice_type'] = 'error';
+            } else {
+                $error = '';
+                $fields = concise_friends_validate($state['form'], $error);
+                if ($fields === false) {
+                    $state['notice'] = $error;
+                    $state['notice_type'] = 'error';
+                } elseif (concise_friends_exists($fields['url'])) {
+                    $state['notice'] = '该网站已经申请或已收录，请勿重复提交。';
+                    $state['notice_type'] = 'error';
+                } else {
+                    concise_friends_add($fields, 'pending');
+                    concise_friends_redirect('sent=1');
+                }
+            }
+        }
+    }
+
+    if (isset($_GET['sent']) && $state['notice'] === '') {
+        $state['notice'] = '申请已提交，站长审核通过后会显示在这里。';
+        $state['notice_type'] = 'ok';
+    }
+
+    $GLOBALS['concise_friends_page'] = $state;
+
+    $template = &$zbp->GetTemplate();
+    $template->SetTags('type', 'friends');
+    $template->SetTags('title', concise_friends_label());
+    $template->SetTemplate('friends');
+    $template->Display();
+    SetPluginSignal('Filter_Plugin_ViewAuto_Begin', __FUNCTION__, PLUGIN_EXITSIGNAL_RETURN);
+
+    return true;
+}
+
+/**
  * 后台顶部导航：在「网站设置」后面追加主题设置入口。
  *
  * @param array $topmenus 顶部菜单项集合（引用传递）
@@ -1165,6 +1661,7 @@ function ActivePlugin_concise()
 
     Add_Filter_Plugin('Filter_Plugin_Admin_TopMenu', 'concise_Admin_TopMenu');
     Add_Filter_Plugin('Filter_Plugin_Admin_ThemeMng_SubMenu', 'concise_ThemeMng_SubMenu');
+    Add_Filter_Plugin('Filter_Plugin_ViewAuto_Begin', 'concise_ViewAuto_Begin');
 }
 
 if (isset($zbp)) {

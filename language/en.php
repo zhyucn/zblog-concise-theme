@@ -37,4 +37,9 @@ return array(
     'no_comments'        => 'No comments yet. Be the first to share your thoughts.',
     'refresh_verify'     => 'Click to refresh the verification code',
     'search_result_count'=> '%d results found',
+    'friends'            => 'Friends',
+    'friends_intro'      => 'A list of my friends. Feel free to apply for a link exchange.',
+    'friends_list'       => 'Friends',
+    'friends_apply'      => 'Apply for a link exchange',
+    'friends_apply_desc' => 'Fill in your site information below. It will appear here after approval.',
 );

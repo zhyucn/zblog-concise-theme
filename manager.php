@@ -31,6 +31,7 @@ if (!$zbp->CheckPlugin('Concise')) {
 $defaults = concise_defaults();
 $cfg = $zbp->Config('Concise');
 $error = '';
+$force_tab = '';
 $presets = array(
     'navywhite' => array('name' => '藏蓝白', 'accent' => '#24445e', 'accent2' => '#46647a', 'bg' => '#ffffff', 'text' => '#17222b'),
 );
@@ -163,7 +164,7 @@ if ('POST' === strtoupper($_SERVER['REQUEST_METHOD'])) {
 
     if ('reset' === $do) {
         // 恢复默认只重置配色与面板参数，保留 Logo、作者头像、背景图片、SEO 设置、备案信息与页脚说明。
-        $keep = array('logo', 'brand_mode', 'author_avatar', 'bg_image', 'beian', 'beian_url', 'footer_text', 'seo_on', 'seo_title_sep', 'seo_keywords', 'seo_description', 'seo_auto_desc', 'seo_auto_keywords', 'seo_canonical', 'seo_og');
+        $keep = array('logo', 'brand_mode', 'author_avatar', 'bg_image', 'beian', 'beian_url', 'footer_text', 'friends_data', 'seo_on', 'seo_title_sep', 'seo_keywords', 'seo_description', 'seo_auto_desc', 'seo_auto_keywords', 'seo_canonical', 'seo_og');
         foreach ($defaults as $key => $value) {
             if (in_array($key, $keep, true)) {
                 continue;
@@ -174,6 +175,41 @@ if ('POST' === strtoupper($_SERVER['REQUEST_METHOD'])) {
         $zbp->SaveCache();
         header('Location: manager.php?reset=1');
         exit;
+    } elseif ('friend_add' === $do || 'friend_approve' === $do || 'friend_delete' === $do) {
+        $force_tab = 'friends';
+        if ('friend_add' === $do) {
+            $friend_input = array(
+                'name'   => (isset($_POST['friend_name']) && !is_array($_POST['friend_name'])) ? (string) $_POST['friend_name'] : '',
+                'url'    => (isset($_POST['friend_url']) && !is_array($_POST['friend_url'])) ? (string) $_POST['friend_url'] : '',
+                'desc'   => (isset($_POST['friend_desc']) && !is_array($_POST['friend_desc'])) ? (string) $_POST['friend_desc'] : '',
+                'avatar' => (isset($_POST['friend_avatar']) && !is_array($_POST['friend_avatar'])) ? (string) $_POST['friend_avatar'] : '',
+            );
+            $friend_error = '';
+            $friend_fields = concise_friends_validate($friend_input, $friend_error);
+            if ($friend_fields === false) {
+                $error = $friend_error;
+            } elseif (concise_friends_exists($friend_fields['url'])) {
+                $error = '该网站已经存在，无需重复添加。';
+            } else {
+                concise_friends_add($friend_fields, 'approved');
+                header('Location: manager.php?friend_added=1');
+                exit;
+            }
+        } elseif ('friend_approve' === $do) {
+            $friend_id = (isset($_POST['friend_id']) && !is_array($_POST['friend_id'])) ? (string) $_POST['friend_id'] : '';
+            if ($friend_id !== '' && concise_friends_set_status($friend_id, 'approved')) {
+                header('Location: manager.php?friend_approved=1');
+                exit;
+            }
+            $error = '没有找到对应的待审核申请。';
+        } else {
+            $friend_id = (isset($_POST['friend_id']) && !is_array($_POST['friend_id'])) ? (string) $_POST['friend_id'] : '';
+            if ($friend_id !== '' && concise_friends_delete($friend_id)) {
+                header('Location: manager.php?friend_deleted=1');
+                exit;
+            }
+            $error = '没有找到要删除的友情链接。';
+        }
     } elseif ('upload_logo' === $do) {
         $uploadError = '';
         $uploaded = concise_admin_upload_logo(isset($_FILES['logo_file']) ? $_FILES['logo_file'] : null, $uploadError);
@@ -242,7 +278,7 @@ if ('POST' === strtoupper($_SERVER['REQUEST_METHOD'])) {
         exit;
     } else {
         foreach ($defaults as $key => $value) {
-            if ('logo' === $key || 'author_avatar' === $key || 'bg_image' === $key) {
+            if ('logo' === $key || 'author_avatar' === $key || 'bg_image' === $key || 'friends_data' === $key) {
                 continue;
             }
 
@@ -322,6 +358,16 @@ $avatar_url = concise_author_avatar_url();
 $bg_image_url = concise_bg_image_url();
 $founder = concise_author();
 $founder_name = $founder ? $founder->StaticName : $zbp->name;
+$friends_all = concise_friends_load();
+$friends_pending = array();
+$friends_approved = array();
+foreach ($friends_all as $friend_item) {
+    if ('approved' === $friend_item['status']) {
+        $friends_approved[] = $friend_item;
+    } else {
+        $friends_pending[] = $friend_item;
+    }
+}
 
 $fields = array(
     'color_accent'  => array('主色', '按钮、链接、分类标签、强调元素'),
@@ -333,10 +379,10 @@ $fields = array(
 require ZBP_PATH . 'zb_system/admin/admin_header.php';
 require ZBP_PATH . 'zb_system/admin/admin_top.php';
 ?>
-<link rel="stylesheet" href="<?php echo concise_esc($zbp->host . 'zb_users/theme/Concise/style/admin.css?v=1.0.2'); ?>">
+<link rel="stylesheet" href="<?php echo concise_esc($zbp->host . 'zb_users/theme/Concise/style/admin.css?v=1.0.3'); ?>">
 
 <div id="divMain" class="fm-page">
-<div id="fmPage">
+<div id="fmPage"<?php echo ('' !== $force_tab) ? ' data-initial-tab="' . concise_esc($force_tab) . '"' : ''; ?>>
   <div class="fm-head">
     <h1>Concise 主题设置</h1>
     <p>设置项已按类别整理为标签页，右侧为实时预览；保存后全站生效。恢复默认只重置配色与面板参数，Logo、作者头像、背景图片、SEO 设置、备案信息与页脚说明会保留。</p>
@@ -370,11 +416,21 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
   if (isset($_GET['bg_removed'])) {
       $zbp->ShowHint('good', '背景图片已移除，已恢复为纯色底');
   }
+  if (isset($_GET['friend_added'])) {
+      $zbp->ShowHint('good', '朋友链接已添加并显示在前台');
+  }
+  if (isset($_GET['friend_approved'])) {
+      $zbp->ShowHint('good', '友情链接申请已通过审核');
+  }
+  if (isset($_GET['friend_deleted'])) {
+      $zbp->ShowHint('good', '友情链接已删除');
+  }
   ?>
 
   <form method="post" id="fmForm" autocomplete="off" enctype="multipart/form-data">
     <input type="hidden" name="csrfToken" value="<?php echo $zbp->GetCSRFToken(); ?>">
     <input type="hidden" name="do" value="save" id="fmDo">
+    <input type="hidden" name="friend_id" value="" id="fmFriendId">
 
     <div class="fm-grid">
       <div>
@@ -383,6 +439,7 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
           <button type="button" class="fm-tab" role="tab" id="fmTabLook" aria-selected="false" aria-controls="fmPanelLook" data-tab="look">配色与面板</button>
           <button type="button" class="fm-tab" role="tab" id="fmTabLayout" aria-selected="false" aria-controls="fmPanelLayout" data-tab="layout">布局与页脚</button>
           <button type="button" class="fm-tab" role="tab" id="fmTabSeo" aria-selected="false" aria-controls="fmPanelSeo" data-tab="seo">SEO 设置</button>
+          <button type="button" class="fm-tab" role="tab" id="fmTabFriends" aria-selected="false" aria-controls="fmPanelFriends" data-tab="friends">朋友<?php echo count($friends_pending) > 0 ? '（' . count($friends_pending) . '）' : ''; ?></button>
         </div>
 
         <div class="fm-panel is-active" id="fmPanelAssets" role="tabpanel" aria-labelledby="fmTabAssets" data-panel="assets">
@@ -658,6 +715,92 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
             </label>
             <span class="fm-hint" id="fmSeoOgTxt"><?php echo ('1' === $val['seo_og']) ? '已开启' : '已关闭'; ?></span>
           </div>
+        </section>
+        </div>
+
+        <div class="fm-panel" id="fmPanelFriends" role="tabpanel" aria-labelledby="fmTabFriends" data-panel="friends">
+        <section class="fm-card">
+          <h2>添加朋友</h2>
+          <p class="fm-sub">站长可直接添加已审核通过的友情链接，保存后立即显示在前台「朋友」页面。网站地址和头像地址均支持 http:// 或 https:// 链接。</p>
+          <div class="fm-friend-form">
+            <div class="fm-friend-field">
+              <label for="fmFriendName">网站名称<span class="fm-req">*</span></label>
+              <input class="fm-text" type="text" id="fmFriendName" name="friend_name" maxlength="60" placeholder="例如：knmo 的博客">
+            </div>
+            <div class="fm-friend-field">
+              <label for="fmFriendUrl">网站地址<span class="fm-req">*</span></label>
+              <input class="fm-text" type="text" id="fmFriendUrl" name="friend_url" maxlength="300" placeholder="https://example.com">
+            </div>
+            <div class="fm-friend-field">
+              <label for="fmFriendDesc">网站介绍</label>
+              <input class="fm-text" type="text" id="fmFriendDesc" name="friend_desc" maxlength="200" placeholder="一句话介绍这个网站">
+            </div>
+            <div class="fm-friend-field">
+              <label for="fmFriendAvatar">头像地址</label>
+              <input class="fm-text" type="text" id="fmFriendAvatar" name="friend_avatar" maxlength="500" placeholder="https://example.com/avatar.png（选填）">
+            </div>
+          </div>
+          <p><button type="submit" class="fm-btn fm-btn-primary" onclick="document.getElementById('fmDo').value='friend_add';document.getElementById('fmFriendId').value='';return true;">添加朋友</button></p>
+        </section>
+
+        <section class="fm-card">
+          <h2>待审核申请<?php echo count($friends_pending) > 0 ? '（' . count($friends_pending) . '）' : ''; ?></h2>
+          <p class="fm-sub">访客在前台「朋友」页面提交的申请会出现在这里，审核通过后才会公开显示。</p>
+          <?php if (count($friends_pending) === 0) { ?>
+          <p class="fm-friend-empty">暂无待审核申请。</p>
+          <?php } else { ?>
+          <ul class="fm-friend-list">
+            <?php foreach ($friends_pending as $friend) { ?>
+            <li class="fm-friend-item">
+              <span class="fm-friend-avatar">
+                <span aria-hidden="true"><?php echo concise_esc(concise_initial($friend['name'])); ?></span>
+                <?php if ('' !== $friend['avatar']) { ?>
+                <img src="<?php echo htmlspecialchars($friend['avatar']); ?>" alt="" loading="lazy" data-fr-hide-on-error="1">
+                <?php } ?>
+              </span>
+              <div class="fm-friend-main">
+                <b><a href="<?php echo htmlspecialchars($friend['url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo concise_esc($friend['name']); ?></a></b>
+                <span class="fm-friend-url"><?php echo concise_esc($friend['url']); ?></span>
+                <?php if ('' !== $friend['desc']) { ?><span class="fm-friend-desc"><?php echo concise_esc($friend['desc']); ?></span><?php } ?>
+                <?php if ($friend['time'] > 0) { ?><span class="fm-friend-time">提交于 <?php echo date('Y-m-d H:i', $friend['time']); ?></span><?php } ?>
+              </div>
+              <div class="fm-friend-actions">
+                <button type="submit" class="fm-btn fm-btn-primary fm-btn-sm" onclick="document.getElementById('fmDo').value='friend_approve';document.getElementById('fmFriendId').value='<?php echo concise_esc($friend['id']); ?>';return true;">通过</button>
+                <button type="submit" class="fm-btn fm-btn-plain fm-btn-sm" onclick="return fmFriendAction('friend_delete','<?php echo concise_esc($friend['id']); ?>');">删除</button>
+              </div>
+            </li>
+            <?php } ?>
+          </ul>
+          <?php } ?>
+        </section>
+
+        <section class="fm-card">
+          <h2>已收录的朋友<?php echo count($friends_approved) > 0 ? '（' . count($friends_approved) . '）' : ''; ?></h2>
+          <p class="fm-sub">以下友情链接正在前台「朋友」页面显示；删除后会立即从前台移除。</p>
+          <?php if (count($friends_approved) === 0) { ?>
+          <p class="fm-friend-empty">还没有已收录的朋友。</p>
+          <?php } else { ?>
+          <ul class="fm-friend-list">
+            <?php foreach ($friends_approved as $friend) { ?>
+            <li class="fm-friend-item">
+              <span class="fm-friend-avatar">
+                <span aria-hidden="true"><?php echo concise_esc(concise_initial($friend['name'])); ?></span>
+                <?php if ('' !== $friend['avatar']) { ?>
+                <img src="<?php echo htmlspecialchars($friend['avatar']); ?>" alt="" loading="lazy" data-fr-hide-on-error="1">
+                <?php } ?>
+              </span>
+              <div class="fm-friend-main">
+                <b><a href="<?php echo htmlspecialchars($friend['url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo concise_esc($friend['name']); ?></a></b>
+                <span class="fm-friend-url"><?php echo concise_esc($friend['url']); ?></span>
+                <?php if ('' !== $friend['desc']) { ?><span class="fm-friend-desc"><?php echo concise_esc($friend['desc']); ?></span><?php } ?>
+              </div>
+              <div class="fm-friend-actions">
+                <button type="submit" class="fm-btn fm-btn-plain fm-btn-sm" onclick="return fmFriendAction('friend_delete','<?php echo concise_esc($friend['id']); ?>');">删除</button>
+              </div>
+            </li>
+            <?php } ?>
+          </ul>
+          <?php } ?>
         </section>
         </div>
 
@@ -976,9 +1119,12 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
     });
   });
 
-  var initial = '';
-  if (/(\?|&)(logo|logo_removed|avatar|avatar_removed|bg|bg_removed)=/.test(window.location.search)) {
+  var initial = document.getElementById('fmPage').getAttribute('data-initial-tab') || '';
+  if (!initial && /(\?|&)(logo|logo_removed|avatar|avatar_removed|bg|bg_removed)=/.test(window.location.search)) {
     initial = 'assets';
+  }
+  if (!initial && /(\?|&)(friend_added|friend_approved|friend_deleted)=/.test(window.location.search)) {
+    initial = 'friends';
   }
   if (!initial) {
     try {
@@ -989,6 +1135,15 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
     activate('assets', false);
   }
 })();
+
+function fmFriendAction(doName, id) {
+  if (!confirm('确定删除这个友情链接吗？')) {
+    return false;
+  }
+  document.getElementById('fmDo').value = doName;
+  document.getElementById('fmFriendId').value = id;
+  return true;
+}
 
 function fmReset() {
   if (!confirm('恢复默认配色与面板参数？Logo、作者头像、背景图片、SEO 设置、备案号、备案链接与页脚说明会保留。')) {

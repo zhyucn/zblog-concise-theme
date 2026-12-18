@@ -37,4 +37,9 @@ return array(
     'no_comments'        => '还没有评论，来说两句吧。',
     'refresh_verify'     => '点击刷新验证码',
     'search_result_count'=> '共 %d 条结果',
+    'friends'            => '朋友',
+    'friends_intro'      => '这里收录了我的朋友们，欢迎申请交换友情链接。',
+    'friends_list'       => '已收录的朋友',
+    'friends_apply'      => '申请添加友情链接',
+    'friends_apply_desc' => '填写你的网站信息提交申请，站长审核通过后会显示在这里。',
 );
