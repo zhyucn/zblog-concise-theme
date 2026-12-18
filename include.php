@@ -8,7 +8,7 @@
  * 3. 输出前台 CSS 变量、作者名片与兜底模块 HTML。
  *
  * @package concise
- * @version 1.0.10
+ * @version 1.0.11
  */
 
 RegisterPlugin('Concise', 'ActivePlugin_concise');
@@ -39,6 +39,8 @@ function concise_defaults()
         'friends_data'  => '[]',
         'friends_enabled' => '1',
         'friends_auto_approve' => '0',
+        'friends_check_enabled' => '0',
+        'friends_last_check' => '0',
         'friends_label' => '',
         'friends_intro' => '',
         'friends_apply_desc' => '',
@@ -1161,6 +1163,16 @@ function concise_friends_auto_approve()
 }
 
 /**
+ * 是否开启每周友情链接自动检测。
+ *
+ * @return bool
+ */
+function concise_friends_check_enabled()
+{
+    return '1' === concise_opt('friends_check_enabled');
+}
+
+/**
  * 「朋友」页面顶部介绍文字，后台可自定义，留空使用默认文案。
  *
  * @return string
@@ -1304,6 +1316,9 @@ function concise_friends_load()
             'backlink' => concise_friends_clean_url(isset($item['backlink']) ? $item['backlink'] : ''),
             'status' => (isset($item['status']) && 'approved' === $item['status']) ? 'approved' : 'pending',
             'time'   => isset($item['time']) ? (int) $item['time'] : 0,
+            'check_status' => (isset($item['check_status']) && in_array($item['check_status'], array('ok', 'missing', 'error'), true)) ? $item['check_status'] : '',
+            'check_time' => isset($item['check_time']) ? (int) $item['check_time'] : 0,
+            'check_url' => concise_friends_clean_url(isset($item['check_url']) ? $item['check_url'] : ''),
         );
     }
 
@@ -1436,6 +1451,9 @@ function concise_friends_add($fields, $status = 'pending')
         'backlink' => isset($fields['backlink']) ? $fields['backlink'] : '',
         'status' => ('approved' === $status) ? 'approved' : 'pending',
         'time'   => time(),
+        'check_status' => '',
+        'check_time' => 0,
+        'check_url' => '',
     );
     concise_friends_save($items);
 
@@ -1690,6 +1708,7 @@ function concise_friends_fetch_url($url)
             curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 5);
             curl_setopt($ch, CURLOPT_TIMEOUT, 8);
             curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0 (compatible; ConciseFriendVerify/1.0)');
+            curl_setopt($ch, CURLOPT_ENCODING, '');
             curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
             curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
             $ca_file = concise_friends_ca_file();
@@ -1784,6 +1803,79 @@ function concise_friends_verify_backlink($backlink_url)
     }
 
     return concise_friends_html_has_backlink($html);
+}
+
+/**
+ * 获取某条友链用于检测的页面地址：优先用友链页面，没有则用网站首页。
+ *
+ * @param array $item 友链条目
+ *
+ * @return string
+ */
+function concise_friends_check_target($item)
+{
+    if (!empty($item['backlink'])) {
+        return (string) $item['backlink'];
+    }
+
+    return isset($item['url']) ? (string) $item['url'] : '';
+}
+
+/**
+ * 检测一条已收录友链是否仍然保留本站链接。
+ *
+ * @param string $id 友链 ID
+ *
+ * @return array
+ */
+function concise_friends_check_item($id)
+{
+    $id = (string) $id;
+    $result = array(
+        'ok'         => false,
+        'id'         => $id,
+        'status'     => 'error',
+        'checked_at' => 0,
+        'time_text'  => '',
+        'url'        => '',
+        'message'    => '没有找到这个友情链接。',
+    );
+    $items = concise_friends_load();
+    foreach ($items as $key => $item) {
+        if ($item['id'] !== $id) {
+            continue;
+        }
+        if ('approved' !== $item['status']) {
+            $result['message'] = '只能检测已收录的友情链接。';
+
+            return $result;
+        }
+        $target = concise_friends_check_target($item);
+        $status = 'error';
+        if ($target !== '') {
+            $html = concise_friends_fetch_url($target);
+            if ($html !== '') {
+                $status = concise_friends_html_has_backlink($html) ? 'ok' : 'missing';
+            }
+        }
+        $now = time();
+        $items[$key]['check_status'] = $status;
+        $items[$key]['check_time'] = $now;
+        $items[$key]['check_url'] = $target;
+        concise_friends_save($items);
+
+        return array(
+            'ok'         => true,
+            'id'         => $id,
+            'status'     => $status,
+            'checked_at' => $now,
+            'time_text'  => date('Y-m-d H:i', $now),
+            'url'        => $target,
+            'message'    => '',
+        );
+    }
+
+    return $result;
 }
 
 /**

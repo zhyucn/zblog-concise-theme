@@ -162,9 +162,26 @@ if ('POST' === strtoupper($_SERVER['REQUEST_METHOD'])) {
 
     $do = (string) GetVars('do', 'POST');
 
+    if ('friend_check' === $do) {
+        $friend_id = (isset($_POST['friend_id']) && !is_array($_POST['friend_id'])) ? (string) $_POST['friend_id'] : '';
+        $result = concise_friends_check_item($friend_id);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        exit;
+    }
+    if ('friend_check_done' === $do) {
+        $now = time();
+        $cfg->friends_last_check = (string) $now;
+        $cfg->Save();
+        $zbp->SaveCache();
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(array('ok' => true, 'last_check' => $now, 'time_text' => date('Y-m-d H:i', $now)), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        exit;
+    }
+
     if ('reset' === $do) {
         // 恢复默认只重置配色与面板参数，保留 Logo、作者头像、背景图片、SEO 设置、备案信息与页脚说明。
-        $keep = array('logo', 'brand_mode', 'author_avatar', 'bg_image', 'beian', 'beian_url', 'footer_text', 'friends_data', 'friends_enabled', 'friends_auto_approve', 'friends_label', 'friends_intro', 'friends_apply_desc', 'seo_on', 'seo_title_sep', 'seo_keywords', 'seo_description', 'seo_auto_desc', 'seo_auto_keywords', 'seo_canonical', 'seo_og');
+        $keep = array('logo', 'brand_mode', 'author_avatar', 'bg_image', 'beian', 'beian_url', 'footer_text', 'friends_data', 'friends_enabled', 'friends_auto_approve', 'friends_check_enabled', 'friends_last_check', 'friends_label', 'friends_intro', 'friends_apply_desc', 'seo_on', 'seo_title_sep', 'seo_keywords', 'seo_description', 'seo_auto_desc', 'seo_auto_keywords', 'seo_canonical', 'seo_og');
         foreach ($defaults as $key => $value) {
             if (in_array($key, $keep, true)) {
                 continue;
@@ -278,7 +295,7 @@ if ('POST' === strtoupper($_SERVER['REQUEST_METHOD'])) {
         exit;
     } else {
         foreach ($defaults as $key => $value) {
-            if ('logo' === $key || 'author_avatar' === $key || 'bg_image' === $key || 'friends_data' === $key) {
+            if ('logo' === $key || 'author_avatar' === $key || 'bg_image' === $key || 'friends_data' === $key || 'friends_last_check' === $key) {
                 continue;
             }
 
@@ -296,7 +313,7 @@ if ('POST' === strtoupper($_SERVER['REQUEST_METHOD'])) {
             } elseif ('card_radius' === $key) {
                 $input = (string) max(8, min(32, (int) $input));
             } elseif ('author_show' === $key || 'rain_show' === $key || 'calendar_github' === $key
-                || 'friends_enabled' === $key || 'friends_auto_approve' === $key
+                || 'friends_enabled' === $key || 'friends_auto_approve' === $key || 'friends_check_enabled' === $key
                 || 'seo_on' === $key || 'seo_auto_desc' === $key || 'seo_auto_keywords' === $key
                 || 'seo_canonical' === $key || 'seo_og' === $key) {
                 $input = ('1' === $input) ? '1' : '0';
@@ -385,6 +402,10 @@ foreach ($friends_all as $friend_item) {
         $friends_pending[] = $friend_item;
     }
 }
+$friends_last_check = (int) concise_opt('friends_last_check');
+$friends_check_due = concise_friends_check_enabled() && count($friends_approved) > 0 && (time() - $friends_last_check >= 7 * 86400);
+$friends_last_check_text = ($friends_last_check > 0) ? ('上次检测：' . date('Y-m-d H:i', $friends_last_check)) : '';
+$friend_check_labels = array('ok' => '正常', 'missing' => '未检测到本站链接', 'error' => '检测失败');
 
 $fields = array(
     'color_accent'  => array('主色', '按钮、链接、分类标签、强调元素'),
@@ -396,10 +417,10 @@ $fields = array(
 require ZBP_PATH . 'zb_system/admin/admin_header.php';
 require ZBP_PATH . 'zb_system/admin/admin_top.php';
 ?>
-<link rel="stylesheet" href="<?php echo concise_esc($zbp->host . 'zb_users/theme/Concise/style/admin.css?v=1.0.10'); ?>">
+<link rel="stylesheet" href="<?php echo concise_esc($zbp->host . 'zb_users/theme/Concise/style/admin.css?v=1.0.11'); ?>">
 
 <div id="divMain" class="fm-page">
-<div id="fmPage"<?php echo ('' !== $force_tab) ? ' data-initial-tab="' . concise_esc($force_tab) . '"' : ''; ?>>
+<div id="fmPage"<?php echo ('' !== $force_tab) ? ' data-initial-tab="' . concise_esc($force_tab) . '"' : ''; ?> data-friend-check-due="<?php echo $friends_check_due ? '1' : '0'; ?>">
   <div class="fm-head">
     <h1>Concise 主题设置</h1>
     <p>设置项已按类别整理为标签页，右侧为实时预览；保存后全站生效。恢复默认只重置配色与面板参数，Logo、作者头像、背景图片、SEO 设置、备案信息与页脚说明会保留。</p>
@@ -738,7 +759,7 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
         <div class="fm-panel" id="fmPanelFriends" role="tabpanel" aria-labelledby="fmTabFriends" data-panel="friends">
         <section class="fm-card">
           <h2>功能开关</h2>
-          <p class="fm-sub">控制前台友情链接入口与自动审核；关闭启用开关后前台入口和页面会隐藏，已有数据仍会保留。</p>
+          <p class="fm-sub">控制前台友情链接入口、自动审核与每周检测；关闭启用开关后前台入口和页面会隐藏，已有数据仍会保留。</p>
           <div class="fm-row">
             <div class="fm-label"><b>启用友情链接</b><span>关闭后前台导航不显示入口，访问友情链接页面会跳回首页</span></div>
             <label class="fm-switch">
@@ -756,6 +777,15 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
               <i></i>
             </label>
             <span class="fm-hint" id="fmFriendsAutoApproveTxt"><?php echo ('1' === $val['friends_auto_approve']) ? '已开启' : '已关闭'; ?></span>
+          </div>
+          <div class="fm-row">
+            <div class="fm-label"><b>每周自动检测</b><span>开启后，每周首次进入本设置页时自动检测已收录友链是否仍保留本站链接：优先检测友链页面，未填写则检测网站首页；只标记状态，不会自动删除</span></div>
+            <label class="fm-switch">
+              <input type="hidden" name="friends_check_enabled" value="0">
+              <input type="checkbox" name="friends_check_enabled" value="1" id="in_friends_check_enabled"<?php echo ('1' === $val['friends_check_enabled']) ? ' checked' : ''; ?>>
+              <i></i>
+            </label>
+            <span class="fm-hint" id="fmFriendsCheckTxt"><?php echo ('1' === $val['friends_check_enabled']) ? '已开启' : '已关闭'; ?></span>
           </div>
         </section>
 
@@ -836,14 +866,27 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
         </section>
 
         <section class="fm-card">
-          <h2>已收录的友情链接<?php echo count($friends_approved) > 0 ? '（' . count($friends_approved) . '）' : ''; ?></h2>
-          <p class="fm-sub">以下友情链接正在前台显示；删除后会立即从前台移除。</p>
+          <div class="fm-friend-head">
+            <div>
+              <h2>已收录的友情链接<?php echo count($friends_approved) > 0 ? '（' . count($friends_approved) . '）' : ''; ?></h2>
+              <p class="fm-sub">以下友情链接正在前台显示；可手动检测对方页面是否仍保留本站链接，检测结果仅作提醒，不会自动删除。</p>
+            </div>
+            <?php if (count($friends_approved) > 0) { ?>
+            <button type="button" class="fm-btn fm-btn-plain fm-btn-sm" id="fmFriendCheckAll">立即检测</button>
+            <?php } ?>
+          </div>
+          <p class="fm-hint" id="fmFriendCheckMsg" aria-live="polite"><?php echo concise_esc($friends_last_check_text); ?></p>
           <?php if (count($friends_approved) === 0) { ?>
           <p class="fm-friend-empty">还没有已收录的友情链接。</p>
           <?php } else { ?>
           <ul class="fm-friend-list">
             <?php foreach ($friends_approved as $friend) { ?>
-            <li class="fm-friend-item">
+            <?php
+            $check_status = $friend['check_status'];
+            $check_label = isset($friend_check_labels[$check_status]) ? $friend_check_labels[$check_status] : '未检测';
+            $check_class = ('' !== $check_status) ? ' is-' . $check_status : '';
+            ?>
+            <li class="fm-friend-item" data-friend-id="<?php echo concise_esc($friend['id']); ?>" data-friend-name="<?php echo concise_esc($friend['name']); ?>">
               <span class="fm-friend-avatar">
                 <span aria-hidden="true"><?php echo concise_esc(concise_initial($friend['name'])); ?></span>
                 <?php if ('' !== $friend['avatar']) { ?>
@@ -854,8 +897,14 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
                 <b><a href="<?php echo htmlspecialchars($friend['url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo concise_esc($friend['name']); ?></a></b>
                 <span class="fm-friend-url"><?php echo concise_esc($friend['url']); ?></span>
                 <?php if ('' !== $friend['desc']) { ?><span class="fm-friend-desc"><?php echo concise_esc($friend['desc']); ?></span><?php } ?>
+                <?php if (!empty($friend['backlink'])) { ?><span class="fm-friend-url">友链页面：<?php echo concise_esc($friend['backlink']); ?></span><?php } ?>
+                <span class="fm-friend-check-line">
+                  <span class="fm-friend-status<?php echo $check_class; ?>" data-friend-status title="<?php echo concise_esc($friend['check_url']); ?>"><?php echo concise_esc($check_label); ?></span>
+                  <span class="fm-friend-time" data-friend-checktime><?php echo ($friend['check_time'] > 0) ? ('检测于 ' . date('Y-m-d H:i', $friend['check_time'])) : '尚未检测'; ?></span>
+                </span>
               </div>
               <div class="fm-friend-actions">
+                <button type="button" class="fm-btn fm-btn-plain fm-btn-sm" data-friend-check-one="<?php echo concise_esc($friend['id']); ?>">检测</button>
                 <button type="submit" class="fm-btn fm-btn-plain fm-btn-sm" onclick="return fmFriendAction('friend_delete','<?php echo concise_esc($friend['id']); ?>');">删除</button>
               </div>
             </li>
@@ -1030,6 +1079,7 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
   }
   bindSwitchText('in_friends_enabled', 'fmFriendsEnabledTxt', '已启用', '已关闭');
   bindSwitchText('in_friends_auto_approve', 'fmFriendsAutoApproveTxt', '已开启', '已关闭');
+  bindSwitchText('in_friends_check_enabled', 'fmFriendsCheckTxt', '已开启', '已关闭');
   bindSwitchText('in_seo_on', 'fmSeoOnTxt', '已启用', '已关闭');
   bindSwitchText('in_calendar_github', 'fmCalendarGithubTxt', '已开启', '已关闭');
   bindSwitchText('in_seo_auto_desc', 'fmSeoAutoDescTxt', '已开启', '已关闭');
@@ -1196,6 +1246,165 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
   }
   if (!initial || !activate(initial, false)) {
     activate('assets', false);
+  }
+})();
+
+(function () {
+  var page = document.getElementById('fmPage');
+  var tokenInput = document.querySelector('#fmForm input[name="csrfToken"]');
+  if (!page || !tokenInput) {
+    return;
+  }
+  var checkAllBtn = document.getElementById('fmFriendCheckAll');
+  var msg = document.getElementById('fmFriendCheckMsg');
+  var token = tokenInput.value;
+  var running = false;
+  var statusText = { ok: '正常', missing: '未检测到本站链接', error: '检测失败' };
+
+  function setMsg(text) {
+    if (msg) {
+      msg.textContent = text || '';
+    }
+  }
+
+  function updateItem(data) {
+    var item = document.querySelector('.fm-friend-item[data-friend-id="' + data.id + '"]');
+    if (!item) {
+      return;
+    }
+    var st = item.querySelector('[data-friend-status]');
+    if (st) {
+      st.textContent = statusText[data.status] || '未检测';
+      st.className = 'fm-friend-status' + (data.status ? ' is-' + data.status : '');
+      if (data.url) {
+        st.title = data.url;
+      }
+    }
+    var tm = item.querySelector('[data-friend-checktime]');
+    if (tm && data.time_text) {
+      tm.textContent = '检测于 ' + data.time_text;
+    }
+  }
+
+  function postAction(doName, friendId) {
+    var body = new URLSearchParams();
+    body.append('do', doName);
+    body.append('csrfToken', token);
+    if (friendId) {
+      body.append('friend_id', friendId);
+    }
+    return fetch('manager.php', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+        'X-Requested-With': 'XMLHttpRequest'
+      },
+      body: body.toString()
+    }).then(function (resp) {
+      return resp.text();
+    }).then(function (text) {
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        throw new Error('返回数据无效');
+      }
+    });
+  }
+
+  function checkOne(item) {
+    var id = item.getAttribute('data-friend-id');
+    var name = item.getAttribute('data-friend-name') || '';
+    if (!id) {
+      return Promise.resolve({ ok: false, status: 'error' });
+    }
+    return postAction('friend_check', id).then(function (res) {
+      if (res && res.ok) {
+        updateItem(res);
+        return res;
+      }
+      throw new Error((res && res.message) || '检测失败');
+    }).catch(function (err) {
+      if (name) {
+        setMsg('“' + name + '”检测失败：' + (err && err.message ? err.message : '网络异常'));
+      }
+      return { ok: false, status: 'error' };
+    });
+  }
+
+  function runCheck(items, mode) {
+    if (running || !items.length) {
+      return;
+    }
+    running = true;
+    if (checkAllBtn) {
+      checkAllBtn.disabled = true;
+    }
+    var stats = { ok: 0, missing: 0, error: 0 };
+    var index = 0;
+    var next = function () {
+      if (index >= items.length) {
+        running = false;
+        if (checkAllBtn) {
+          checkAllBtn.disabled = false;
+        }
+        postAction('friend_check_done', '').catch(function () {});
+        setMsg('检测完成：正常 ' + stats.ok + '，未检测到本站链接 ' + stats.missing + '，检测失败 ' + stats.error);
+        return;
+      }
+      var item = items[index];
+      var name = item.getAttribute('data-friend-name') || '';
+      setMsg((mode === 'auto' ? '每周自动检测中：' : '正在检测：') + (index + 1) + ' / ' + items.length + '（' + name + '）');
+      checkOne(item).then(function (res) {
+        if (res && res.ok) {
+          if (res.status === 'ok') {
+            stats.ok++;
+          } else if (res.status === 'missing') {
+            stats.missing++;
+          } else {
+            stats.error++;
+          }
+        } else {
+          stats.error++;
+        }
+        index++;
+        next();
+      });
+    };
+    next();
+  }
+
+  var approvedItems = Array.prototype.slice.call(document.querySelectorAll('.fm-friend-item[data-friend-id]'));
+  if (checkAllBtn) {
+    checkAllBtn.addEventListener('click', function () {
+      runCheck(approvedItems, 'manual');
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-friend-check-one]'), function (btn) {
+    btn.addEventListener('click', function () {
+      if (running) {
+        return;
+      }
+      var id = btn.getAttribute('data-friend-check-one');
+      var item = document.querySelector('.fm-friend-item[data-friend-id="' + id + '"]');
+      if (!item) {
+        return;
+      }
+      running = true;
+      var name = item.getAttribute('data-friend-name') || '';
+      setMsg('正在检测（' + name + '）…');
+      checkOne(item).then(function (res) {
+        running = false;
+        if (res && res.ok) {
+          setMsg('检测完成：' + (statusText[res.status] || '未知'));
+        }
+      });
+    });
+  });
+  if (page.getAttribute('data-friend-check-due') === '1' && approvedItems.length) {
+    setTimeout(function () {
+      runCheck(approvedItems, 'auto');
+    }, 400);
   }
 })();
 
