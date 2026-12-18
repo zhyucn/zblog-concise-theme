@@ -674,7 +674,7 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
           <p class="fm-sub">输出到前台 &lt;head&gt;：标题分隔符、关键词、描述、canonical 与 Open Graph 分享标签。若站点已安装 SEO 插件，可关闭总开关避免重复输出。</p>
 
           <div class="fm-row">
-            <div class="fm-label"><b>启用主题 SEO</b><span>关闭后只保留首页描述，不输出其它 SEO 标签</span></div>
+            <div class="fm-label"><b>启用主题 SEO</b><span>关闭后只保留首页描述，不输出其它 SEO 标签，默认关闭</span></div>
             <label class="fm-switch">
               <input type="hidden" name="seo_on" value="0">
               <input type="checkbox" name="seo_on" value="1" id="in_seo_on"<?php echo ('1' === $val['seo_on']) ? ' checked' : ''; ?>>

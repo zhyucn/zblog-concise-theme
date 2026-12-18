@@ -8,7 +8,7 @@
  * 3. 输出前台 CSS 变量、作者名片与兜底模块 HTML。
  *
  * @package frosted
- * @version 1.0.5.21
+ * @version 1.0.5.22
  */
 
 RegisterPlugin('frosted', 'ActivePlugin_frosted');
@@ -35,7 +35,7 @@ function frosted_defaults()
         'beian'         => '',
         'beian_url'     => 'https://beian.miit.gov.cn/',
         'footer_text'   => '',
-        'seo_on'            => '1',
+        'seo_on'            => '0',
         'seo_title_sep'     => ' - ',
         'seo_keywords'      => '',
         'seo_description'   => '',
