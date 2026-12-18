@@ -7,7 +7,7 @@
     <p class="fr-footer-line fr-footer-copy">{$copyright}</p>
     {php}$__fr_note = trim(concise_opt('footer_text'));if ($__fr_note !== '') {echo '<p class="fr-footer-line fr-footer-note">' . concise_esc($__fr_note) . '</p>';}{/php}
     <p class="fr-footer-line fr-footer-meta">
-      <span>Powered by {$zblogphphtml}</span>
+      <span>Powered by {php}echo concise_powered_by();{/php}</span>
       {php}$__fr_beian = concise_beian();if ($__fr_beian !== '') {echo '<span class="fr-footer-dot" aria-hidden="true">·</span>' . $__fr_beian;}{/php}
     </p>
   </div>

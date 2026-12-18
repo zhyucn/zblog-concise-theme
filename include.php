@@ -1060,6 +1060,30 @@ function concise_beian()
 }
 
 /**
+ * 页脚「Powered by」信息：显示 Z-BlogPHP 与作者站点 knmo。
+ *
+ * Z-BlogPHP 链接悬停时通过 title 显示完整名称与版本号。
+ *
+ * @return string
+ */
+function concise_powered_by()
+{
+    global $zbp;
+
+    $product = isset($zbp->option['ZC_BLOG_PRODUCT']) && trim($zbp->option['ZC_BLOG_PRODUCT']) !== ''
+        ? trim($zbp->option['ZC_BLOG_PRODUCT'])
+        : 'Z-BlogPHP';
+    $version = isset($zbp->option['ZC_BLOG_VERSION']) ? trim($zbp->option['ZC_BLOG_VERSION']) : '';
+    $full_title = trim($product . ' ' . $version);
+
+    $html = '<a href="https://www.zblogcn.com/" title="' . concise_esc($full_title) . '" target="_blank" rel="noopener noreferrer">' . concise_esc($product) . '</a>';
+    $html .= '<span class="fr-footer-amp">&amp;</span>';
+    $html .= '<a href="https://knmo.cn/" title="knmo.cn" target="_blank" rel="noopener noreferrer">knmo</a>';
+
+    return $html;
+}
+
+/**
  * 后台顶部导航：在「网站设置」后面追加主题设置入口。
  *
  * @param array $topmenus 顶部菜单项集合（引用传递）

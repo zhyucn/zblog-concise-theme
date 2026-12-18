@@ -1813,6 +1813,11 @@ textarea.fr-input {
   color: rgba(47, 62, 70, 0.28);
 }
 
+.fr-footer-amp {
+  margin: 0 5px;
+  color: rgba(47, 62, 70, 0.4);
+}
+
 .fr-backtop {
   position: fixed;
   right: 26px;
