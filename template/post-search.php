@@ -6,7 +6,7 @@
     <a class="fr-chip fr-chip-plain" href="{$article.Category.Url}">{$article.Category.Name}</a>
     <time class="fr-post-date" datetime="{$article.Time('c')}">{$article.Time('Y-m-d')}</time>
     <span class="fr-post-sep" aria-hidden="true">·</span>
-    <span>{$article.ViewNums} {$lang['frosted']['views']}</span>
-    <a class="fr-more" href="{$article.Url}">{$lang['frosted']['read_more']}<span aria-hidden="true">›</span></a>
+    <span>{$article.ViewNums} {$lang['Concise']['views']}</span>
+    <a class="fr-more" href="{$article.Url}">{$lang['Concise']['read_more']}<span aria-hidden="true">›</span></a>
   </footer>
 </article>

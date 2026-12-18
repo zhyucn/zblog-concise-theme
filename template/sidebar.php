@@ -4,5 +4,5 @@
 {template:module}
 {/foreach}
 {else}
-{php}echo frosted_latest_card(6);{/php}
+{php}echo concise_latest_card(6);{/php}
 {/if}

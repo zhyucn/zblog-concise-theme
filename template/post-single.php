@@ -1,7 +1,7 @@
 {* Template Name:文章页文章内容 *}
 <article class="fr-card fr-single">
-  <nav class="fr-crumbs" aria-label="{$lang['frosted']['breadcrumb']}">
-    <a href="{$host}">{$lang['frosted']['home']}</a>
+  <nav class="fr-crumbs" aria-label="{$lang['Concise']['breadcrumb']}">
+    <a href="{$host}">{$lang['Concise']['home']}</a>
     <span class="fr-crumb-sep" aria-hidden="true">/</span>
     <a href="{$article.Category.Url}">{$article.Category.Name}</a>
   </nav>
@@ -9,13 +9,13 @@
   <h1 class="fr-single-title">{$article.Title}</h1>
 
   <div class="fr-single-meta">
-    <span class="fr-meta-avatar" aria-hidden="true">{php}echo frosted_esc(frosted_initial($article->Author->StaticName));{/php}</span>
+    <span class="fr-meta-avatar" aria-hidden="true">{php}echo concise_esc(concise_initial($article->Author->StaticName));{/php}</span>
     <span class="fr-single-author">{$article.Author.StaticName}</span>
     <time class="fr-single-time" datetime="{$article.Time('c')}">{$article.Time('Y-m-d')}</time>
     <span class="fr-post-sep" aria-hidden="true">·</span>
-    <span>{$article.ViewNums} {$lang['frosted']['views']}</span>
+    <span>{$article.ViewNums} {$lang['Concise']['views']}</span>
     <span class="fr-post-sep" aria-hidden="true">·</span>
-    <span>{$article.CommNums} {$lang['frosted']['comments']}</span>
+    <span>{$article.CommNums} {$lang['Concise']['comments']}</span>
   </div>
 
   <div class="fr-article">{$article.Content}</div>

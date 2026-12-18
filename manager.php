@@ -3,7 +3,7 @@
  * Concise 主题设置页
  * 入口：后台 → 外观/主题管理 → 主题设置（左侧菜单同名项）
  *
- * @package frosted
+ * @package concise
  */
 
 require dirname(__FILE__) . '/../../../zb_system/function/c_system_base.php';
@@ -23,13 +23,13 @@ if (!$zbp->CheckRights('root')) {
     die();
 }
 
-if (!$zbp->CheckPlugin('frosted')) {
+if (!$zbp->CheckPlugin('Concise')) {
     $zbp->ShowError(48, __FILE__, __LINE__);
     die();
 }
 
-$defaults = frosted_defaults();
-$cfg = $zbp->Config('frosted');
+$defaults = concise_defaults();
+$cfg = $zbp->Config('Concise');
 $error = '';
 $presets = array(
     'navywhite' => array('name' => '藏蓝白', 'accent' => '#24445e', 'accent2' => '#46647a', 'bg' => '#ffffff', 'text' => '#17222b'),
@@ -45,7 +45,7 @@ $presets = array(
  *
  * @return string
  */
-function frosted_admin_upload_image($file, $prefix, $label, &$error)
+function concise_admin_upload_image($file, $prefix, $label, &$error)
 {
     global $zbp;
 
@@ -125,9 +125,9 @@ function frosted_admin_upload_image($file, $prefix, $label, &$error)
  *
  * @return string
  */
-function frosted_admin_upload_logo($file, &$error)
+function concise_admin_upload_logo($file, &$error)
 {
-    return frosted_admin_upload_image($file, 'logo', 'Logo', $error);
+    return concise_admin_upload_image($file, 'logo', 'Logo', $error);
 }
 
 /**
@@ -138,9 +138,9 @@ function frosted_admin_upload_logo($file, &$error)
  *
  * @return string
  */
-function frosted_admin_upload_avatar($file, &$error)
+function concise_admin_upload_avatar($file, &$error)
 {
-    return frosted_admin_upload_image($file, 'avatar', '头像', $error);
+    return concise_admin_upload_image($file, 'avatar', '头像', $error);
 }
 
 /**
@@ -151,9 +151,9 @@ function frosted_admin_upload_avatar($file, &$error)
  *
  * @return string
  */
-function frosted_admin_upload_bg($file, &$error)
+function concise_admin_upload_bg($file, &$error)
 {
-    return frosted_admin_upload_image($file, 'bg', '背景', $error);
+    return concise_admin_upload_image($file, 'bg', '背景', $error);
 }
 
 if ('POST' === strtoupper($_SERVER['REQUEST_METHOD'])) {
@@ -176,7 +176,7 @@ if ('POST' === strtoupper($_SERVER['REQUEST_METHOD'])) {
         exit;
     } elseif ('upload_logo' === $do) {
         $uploadError = '';
-        $uploaded = frosted_admin_upload_logo(isset($_FILES['logo_file']) ? $_FILES['logo_file'] : null, $uploadError);
+        $uploaded = concise_admin_upload_logo(isset($_FILES['logo_file']) ? $_FILES['logo_file'] : null, $uploadError);
 
         if ($uploaded === '') {
             $error = $uploadError;
@@ -184,13 +184,13 @@ if ('POST' === strtoupper($_SERVER['REQUEST_METHOD'])) {
             $oldLogo = (string) $cfg->logo;
             $cfg->logo = $uploaded;
             $cfg->Save();
-            frosted_logo_delete($oldLogo);
+            concise_logo_delete($oldLogo);
             $zbp->SaveCache();
             header('Location: manager.php?logo=1');
             exit;
         }
     } elseif ('remove_logo' === $do) {
-        frosted_logo_delete();
+        concise_logo_delete();
         $cfg->logo = '';
         $cfg->Save();
         $zbp->SaveCache();
@@ -198,7 +198,7 @@ if ('POST' === strtoupper($_SERVER['REQUEST_METHOD'])) {
         exit;
     } elseif ('upload_avatar' === $do) {
         $uploadError = '';
-        $uploaded = frosted_admin_upload_avatar(isset($_FILES['avatar_file']) ? $_FILES['avatar_file'] : null, $uploadError);
+        $uploaded = concise_admin_upload_avatar(isset($_FILES['avatar_file']) ? $_FILES['avatar_file'] : null, $uploadError);
 
         if ($uploaded === '') {
             $error = $uploadError;
@@ -206,13 +206,13 @@ if ('POST' === strtoupper($_SERVER['REQUEST_METHOD'])) {
             $oldAvatar = (string) $cfg->author_avatar;
             $cfg->author_avatar = $uploaded;
             $cfg->Save();
-            frosted_author_avatar_delete($oldAvatar);
+            concise_author_avatar_delete($oldAvatar);
             $zbp->SaveCache();
             header('Location: manager.php?avatar=1');
             exit;
         }
     } elseif ('remove_avatar' === $do) {
-        frosted_author_avatar_delete();
+        concise_author_avatar_delete();
         $cfg->author_avatar = '';
         $cfg->Save();
         $zbp->SaveCache();
@@ -220,7 +220,7 @@ if ('POST' === strtoupper($_SERVER['REQUEST_METHOD'])) {
         exit;
     } elseif ('upload_bg' === $do) {
         $uploadError = '';
-        $uploaded = frosted_admin_upload_bg(isset($_FILES['bg_file']) ? $_FILES['bg_file'] : null, $uploadError);
+        $uploaded = concise_admin_upload_bg(isset($_FILES['bg_file']) ? $_FILES['bg_file'] : null, $uploadError);
 
         if ($uploaded === '') {
             $error = $uploadError;
@@ -228,13 +228,13 @@ if ('POST' === strtoupper($_SERVER['REQUEST_METHOD'])) {
             $oldBg = (string) $cfg->bg_image;
             $cfg->bg_image = $uploaded;
             $cfg->Save();
-            frosted_bg_image_delete($oldBg);
+            concise_bg_image_delete($oldBg);
             $zbp->SaveCache();
             header('Location: manager.php?bg=1');
             exit;
         }
     } elseif ('remove_bg' === $do) {
-        frosted_bg_image_delete();
+        concise_bg_image_delete();
         $cfg->bg_image = '';
         $cfg->Save();
         $zbp->SaveCache();
@@ -273,7 +273,7 @@ if ('POST' === strtoupper($_SERVER['REQUEST_METHOD'])) {
                     $input = substr($input, 0, 8);
                 }
             } elseif ('seo_keywords' === $key) {
-                $input = frosted_join_keywords(array(trim(strip_tags($input))));
+                $input = concise_join_keywords(array(trim(strip_tags($input))));
                 if (function_exists('mb_substr')) {
                     $input = mb_substr($input, 0, 200, 'UTF-8');
                 } else {
@@ -314,10 +314,10 @@ foreach ($defaults as $key => $value) {
     }
     $val[$key] = ('' === $stored) ? $value : $stored;
 }
-$logo_url = frosted_logo_url();
-$avatar_url = frosted_author_avatar_url();
-$bg_image_url = frosted_bg_image_url();
-$founder = frosted_author();
+$logo_url = concise_logo_url();
+$avatar_url = concise_author_avatar_url();
+$bg_image_url = concise_bg_image_url();
+$founder = concise_author();
 $founder_name = $founder ? $founder->StaticName : $zbp->name;
 
 $fields = array(
@@ -330,7 +330,7 @@ $fields = array(
 require ZBP_PATH . 'zb_system/admin/admin_header.php';
 require ZBP_PATH . 'zb_system/admin/admin_top.php';
 ?>
-<link rel="stylesheet" href="<?php echo frosted_esc($zbp->host . 'zb_users/theme/frosted/style/admin.css?v=1.0'); ?>">
+<link rel="stylesheet" href="<?php echo concise_esc($zbp->host . 'zb_users/theme/Concise/style/admin.css?v=1.0'); ?>">
 
 <div id="divMain" class="fm-page">
 <div id="fmPage">
@@ -416,7 +416,7 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
               <?php if ('' !== $avatar_url) { ?>
               <img src="<?php echo htmlspecialchars($avatar_url); ?>" alt="当前作者头像">
               <?php } else { ?>
-              <span aria-hidden="true"><?php echo frosted_esc(frosted_initial($founder_name)); ?></span>
+              <span aria-hidden="true"><?php echo concise_esc(concise_initial($founder_name)); ?></span>
               <?php } ?>
             </div>
             <div class="fm-logo-fields">
@@ -895,7 +895,7 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
     return;
   }
 
-  var STORAGE_KEY = 'frosted_theme_tab';
+  var STORAGE_KEY = 'concise_theme_tab';
 
   function activate(name, persist) {
     var matched = false;
@@ -966,7 +966,7 @@ function fmReset() {
   return false;
 }
 
-ActiveLeftMenu('aFrostedTheme');
+ActiveTopMenu('topmenu_concise');
 </script>
 
 <?php

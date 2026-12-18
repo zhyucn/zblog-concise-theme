@@ -7,18 +7,18 @@
  * 2. 提供主题配置的读取、校验与默认值；
  * 3. 输出前台 CSS 变量、作者名片与兜底模块 HTML。
  *
- * @package frosted
+ * @package concise
  * @version 1.0
  */
 
-RegisterPlugin('frosted', 'ActivePlugin_frosted');
+RegisterPlugin('Concise', 'ActivePlugin_concise');
 
 /**
  * 主题配置默认值，键名与 manager.php 表单字段一一对应。
  *
  * @return array
  */
-function frosted_defaults()
+function concise_defaults()
 {
     return array(
         'color_accent'  => '#24445e',
@@ -54,16 +54,16 @@ function frosted_defaults()
  *
  * @return array|string
  */
-function frosted_opt($key = null)
+function concise_opt($key = null)
 {
     global $zbp;
 
     static $opts = null;
 
     if ($opts === null) {
-        $opts = frosted_defaults();
+        $opts = concise_defaults();
         if (isset($zbp)) {
-            $cfg = $zbp->Config('frosted');
+            $cfg = $zbp->Config('Concise');
             foreach (array_keys($opts) as $k) {
                 if (!isset($cfg->$k)) {
                     continue;
@@ -97,10 +97,10 @@ function frosted_opt($key = null)
  *
  * @return string
  */
-function frosted_color($key)
+function concise_color($key)
 {
-    $value = frosted_opt($key);
-    $defaults = frosted_defaults();
+    $value = concise_opt($key);
+    $defaults = concise_defaults();
 
     return preg_match('/^#[0-9a-fA-F]{6}$/', $value) ? $value : $defaults[$key];
 }
@@ -115,9 +115,9 @@ function frosted_color($key)
  *
  * @return int
  */
-function frosted_num($key, $min, $max, $fallback)
+function concise_num($key, $min, $max, $fallback)
 {
-    $value = frosted_opt($key);
+    $value = concise_opt($key);
     if (!preg_match('/^\d+$/', $value)) {
         return $fallback;
     }
@@ -133,7 +133,7 @@ function frosted_num($key, $min, $max, $fallback)
  *
  * @return string
  */
-function frosted_rgba($hex, $alpha = 0.3)
+function concise_rgba($hex, $alpha = 0.3)
 {
     $hex = ltrim($hex, '#');
     if (strlen($hex) !== 6) {
@@ -155,7 +155,7 @@ function frosted_rgba($hex, $alpha = 0.3)
  *
  * @return string
  */
-function frosted_mix_white($hex, $ratio = 0.88)
+function concise_mix_white($hex, $ratio = 0.88)
 {
     $hex = ltrim($hex, '#');
     if (strlen($hex) !== 6) {
@@ -174,16 +174,16 @@ function frosted_mix_white($hex, $ratio = 0.88)
  *
  * @return string
  */
-function frosted_theme_css()
+function concise_theme_css()
 {
-    $accent = frosted_color('color_accent');
-    $accent2 = frosted_color('color_accent2');
-    $bg = frosted_color('color_bg');
-    $text = frosted_color('color_text');
-    $alpha = frosted_num('card_alpha', 25, 90, 48) / 100;
-    $radius = frosted_num('card_radius', 8, 32, 22);
+    $accent = concise_color('color_accent');
+    $accent2 = concise_color('color_accent2');
+    $bg = concise_color('color_bg');
+    $text = concise_color('color_text');
+    $alpha = concise_num('card_alpha', 25, 90, 48) / 100;
+    $radius = concise_num('card_radius', 8, 32, 22);
 
-    $bg_image = frosted_bg_image_url();
+    $bg_image = concise_bg_image_url();
     if ($bg_image !== '' && strpbrk($bg_image, "\"'\\<> \t\r\n") !== false) {
         $bg_image = '';
     }
@@ -192,8 +192,8 @@ function frosted_theme_css()
     $css = ':root{'
         . '--fr-accent:' . $accent . ';'
         . '--fr-accent-2:' . $accent2 . ';'
-        . '--fr-accent-weak:' . frosted_mix_white($accent, 0.88) . ';'
-        . '--fr-accent-line:' . frosted_rgba($accent, 0.28) . ';'
+        . '--fr-accent-weak:' . concise_mix_white($accent, 0.88) . ';'
+        . '--fr-accent-line:' . concise_rgba($accent, 0.28) . ';'
         . '--fr-bg:' . $bg . ';'
         . '--fr-bg-image:' . $bg_image_css . ';'
         . '--fr-text:' . $text . ';'
@@ -211,13 +211,13 @@ function frosted_theme_css()
  *
  * @return string
  */
-function frosted_title_sep()
+function concise_title_sep()
 {
-    if (frosted_opt('seo_on') !== '1') {
+    if (concise_opt('seo_on') !== '1') {
         return ' - ';
     }
 
-    $sep = frosted_opt('seo_title_sep');
+    $sep = concise_opt('seo_title_sep');
 
     return ($sep === '') ? ' - ' : $sep;
 }
@@ -230,7 +230,7 @@ function frosted_title_sep()
  *
  * @return string
  */
-function frosted_truncate_text($text, $length = 150)
+function concise_truncate_text($text, $length = 150)
 {
     $text = trim((string) $text);
     if ($text === '') {
@@ -256,7 +256,7 @@ function frosted_truncate_text($text, $length = 150)
  *
  * @return string
  */
-function frosted_join_keywords($parts)
+function concise_join_keywords($parts)
 {
     $out = array();
     foreach ((array) $parts as $part) {
@@ -282,7 +282,7 @@ function frosted_join_keywords($parts)
  *
  * @return string
  */
-function frosted_seo_head()
+function concise_seo_head()
 {
     global $zbp;
 
@@ -298,22 +298,22 @@ function frosted_seo_head()
     $type = isset($tags['type']) ? (string) $tags['type'] : 'index';
     $page = isset($tags['page']) ? (int) $tags['page'] : 1;
 
-    if (frosted_opt('seo_on') !== '1') {
+    if (concise_opt('seo_on') !== '1') {
         if ('index' === $type) {
-            return '<meta name="description" content="' . frosted_esc($zbp->subname) . '">' . "\n";
+            return '<meta name="description" content="' . concise_esc($zbp->subname) . '">' . "\n";
         }
 
         return '';
     }
 
     $site_name = (string) $zbp->name;
-    $site_desc = trim(frosted_opt('seo_description'));
+    $site_desc = trim(concise_opt('seo_description'));
     if ($site_desc === '') {
         $site_desc = trim((string) $zbp->subname);
     }
-    $site_kw = frosted_opt('seo_keywords');
-    $auto_desc = ('1' === frosted_opt('seo_auto_desc'));
-    $auto_kw = ('1' === frosted_opt('seo_auto_keywords'));
+    $site_kw = concise_opt('seo_keywords');
+    $auto_desc = ('1' === concise_opt('seo_auto_desc'));
+    $auto_kw = ('1' === concise_opt('seo_auto_keywords'));
 
     $article = isset($tags['article']) ? $tags['article'] : null;
     $category = isset($tags['category']) ? $tags['category'] : null;
@@ -328,7 +328,7 @@ function frosted_seo_head()
     $og_image = '';
 
     $title_var = isset($tags['title']) ? trim(strip_tags((string) $tags['title'])) : '';
-    $page_title = ($title_var !== '') ? $site_name . frosted_title_sep() . $title_var : $site_name;
+    $page_title = ($title_var !== '') ? $site_name . concise_title_sep() . $title_var : $site_name;
 
     $is_post = in_array($type, array('article', 'page'), true) && is_object($article);
 
@@ -337,15 +337,15 @@ function frosted_seo_head()
         $canonical = (string) $article->Url;
 
         if ($auto_desc) {
-            $text = frosted_plain_text($article->Intro);
+            $text = concise_plain_text($article->Intro);
             if ($text === '') {
-                $text = frosted_plain_text($article->Content);
+                $text = concise_plain_text($article->Content);
             }
-            $desc = frosted_truncate_text($text, 150);
+            $desc = concise_truncate_text($text, 150);
         }
 
         if ($auto_kw && 'article' === $type) {
-            $kw = frosted_join_keywords(array($article->TagsName));
+            $kw = concise_join_keywords(array($article->TagsName));
         }
 
         if (preg_match('/<img\b[^>]*\bsrc=(["\'])([^"\']+)\1/i', (string) $article->Content, $m)) {
@@ -353,30 +353,30 @@ function frosted_seo_head()
         }
     } elseif ('category' === $type && is_object($category)) {
         if ($auto_desc && trim((string) $category->Intro) !== '') {
-            $desc = frosted_truncate_text(frosted_plain_text($category->Intro), 150);
+            $desc = concise_truncate_text(concise_plain_text($category->Intro), 150);
         }
         if ($auto_kw) {
-            $kw = frosted_join_keywords(array($category->Name, $site_kw));
+            $kw = concise_join_keywords(array($category->Name, $site_kw));
         }
         $canonical = (string) $category->Url;
     } elseif ('tag' === $type && is_object($tag)) {
         if ($auto_kw) {
-            $kw = frosted_join_keywords(array($tag->Name, $site_kw));
+            $kw = concise_join_keywords(array($tag->Name, $site_kw));
         }
         $canonical = (string) $tag->Url;
     } elseif ('author' === $type && is_object($author)) {
         if ($auto_desc && trim((string) $author->Intro) !== '') {
-            $desc = frosted_truncate_text(frosted_plain_text($author->Intro), 150);
+            $desc = concise_truncate_text(concise_plain_text($author->Intro), 150);
         }
         if ($auto_kw) {
-            $kw = frosted_join_keywords(array($author->StaticName, $site_kw));
+            $kw = concise_join_keywords(array($author->StaticName, $site_kw));
         }
         $canonical = (string) $author->Url;
     } elseif ('index' === $type) {
         // 首页：使用站点描述/关键词；分页时标题带页码，描述与关键词沿用站点设置。
         $canonical = ($url !== '') ? $url : (string) $zbp->host;
         if ($page > 1) {
-            $page_title = $site_name . frosted_title_sep() . (string) $zbp->title;
+            $page_title = $site_name . concise_title_sep() . (string) $zbp->title;
         }
     }
 
@@ -384,11 +384,11 @@ function frosted_seo_head()
         $desc = $site_desc;
     }
     if ($kw === '') {
-        $kw = frosted_join_keywords(array($site_kw));
+        $kw = concise_join_keywords(array($site_kw));
     }
 
-    if ($og_image === '' && function_exists('frosted_logo_url')) {
-        $og_image = frosted_logo_url();
+    if ($og_image === '' && function_exists('concise_logo_url')) {
+        $og_image = concise_logo_url();
     }
     if ($og_image !== '' && !preg_match('#^(https?:)?//#i', $og_image)) {
         $og_image = rtrim((string) $zbp->host, '/') . '/' . ltrim($og_image, '/');
@@ -397,29 +397,29 @@ function frosted_seo_head()
     $html = '';
     if (in_array($type, array('article', 'page', 'index', 'category', 'tag', 'author', 'date'), true)) {
         if ($desc !== '') {
-            $html .= '<meta name="description" content="' . frosted_esc($desc) . '">' . "\n";
+            $html .= '<meta name="description" content="' . concise_esc($desc) . '">' . "\n";
         }
         if ($kw !== '') {
-            $html .= '<meta name="keywords" content="' . frosted_esc($kw) . '">' . "\n";
+            $html .= '<meta name="keywords" content="' . concise_esc($kw) . '">' . "\n";
         }
     }
 
-    if ('1' === frosted_opt('seo_canonical') && $canonical !== '') {
-        $html .= '<link rel="canonical" href="' . frosted_esc($canonical) . '">' . "\n";
+    if ('1' === concise_opt('seo_canonical') && $canonical !== '') {
+        $html .= '<link rel="canonical" href="' . concise_esc($canonical) . '">' . "\n";
     }
 
-    if ('1' === frosted_opt('seo_og') && 'search' !== $type && '404' !== $type) {
-        $html .= '<meta property="og:type" content="' . frosted_esc($og_type) . '">' . "\n";
-        $html .= '<meta property="og:site_name" content="' . frosted_esc($site_name) . '">' . "\n";
-        $html .= '<meta property="og:title" content="' . frosted_esc($page_title) . '">' . "\n";
+    if ('1' === concise_opt('seo_og') && 'search' !== $type && '404' !== $type) {
+        $html .= '<meta property="og:type" content="' . concise_esc($og_type) . '">' . "\n";
+        $html .= '<meta property="og:site_name" content="' . concise_esc($site_name) . '">' . "\n";
+        $html .= '<meta property="og:title" content="' . concise_esc($page_title) . '">' . "\n";
         if ($desc !== '') {
-            $html .= '<meta property="og:description" content="' . frosted_esc($desc) . '">' . "\n";
+            $html .= '<meta property="og:description" content="' . concise_esc($desc) . '">' . "\n";
         }
         if ($canonical !== '') {
-            $html .= '<meta property="og:url" content="' . frosted_esc($canonical) . '">' . "\n";
+            $html .= '<meta property="og:url" content="' . concise_esc($canonical) . '">' . "\n";
         }
         if ($og_image !== '') {
-            $html .= '<meta property="og:image" content="' . frosted_esc($og_image) . '">' . "\n";
+            $html .= '<meta property="og:image" content="' . concise_esc($og_image) . '">' . "\n";
         }
     }
 
@@ -433,7 +433,7 @@ function frosted_seo_head()
  *
  * @return string
  */
-function frosted_esc($value)
+function concise_esc($value)
 {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
@@ -448,7 +448,7 @@ function frosted_esc($value)
  *
  * @return string 纯文本
  */
-function frosted_plain_text($html)
+function concise_plain_text($html)
 {
     $html = (string) $html;
     $html = str_replace('<!--autointro-->', '', $html);
@@ -471,13 +471,13 @@ function frosted_plain_text($html)
  *
  * @return string 已转义的纯文本
  */
-function frosted_excerpt($article, $length = 120)
+function concise_excerpt($article, $length = 120)
 {
     $length = max(20, (int) $length);
-    $text = isset($article->Intro) ? frosted_plain_text($article->Intro) : '';
+    $text = isset($article->Intro) ? concise_plain_text($article->Intro) : '';
 
     if ($text === '' && isset($article->Content)) {
-        $text = frosted_plain_text($article->Content);
+        $text = concise_plain_text($article->Content);
     }
 
     if ($text === '') {
@@ -492,7 +492,7 @@ function frosted_excerpt($article, $length = 120)
         $text .= '…';
     }
 
-    return frosted_esc($text);
+    return concise_esc($text);
 }
 
 /**
@@ -500,11 +500,11 @@ function frosted_excerpt($article, $length = 120)
  *
  * @return string
  */
-function frosted_logo_url()
+function concise_logo_url()
 {
     global $zbp;
 
-    $logo = trim((string) frosted_opt('logo'));
+    $logo = trim((string) concise_opt('logo'));
     if ($logo === '') {
         return '';
     }
@@ -527,12 +527,12 @@ function frosted_logo_url()
  *
  * @return string
  */
-function frosted_logo_path($logo = null)
+function concise_logo_path($logo = null)
 {
     global $zbp;
 
     if ($logo === null) {
-        $logo = frosted_opt('logo');
+        $logo = concise_opt('logo');
     }
 
     $logo = ltrim(trim((string) $logo), '/');
@@ -550,9 +550,9 @@ function frosted_logo_path($logo = null)
  *
  * @return void
  */
-function frosted_logo_delete($logo = null)
+function concise_logo_delete($logo = null)
 {
-    $path = frosted_logo_path($logo);
+    $path = concise_logo_path($logo);
     if ($path !== '' && is_file($path)) {
         @unlink($path);
     }
@@ -563,11 +563,11 @@ function frosted_logo_delete($logo = null)
  *
  * @return string
  */
-function frosted_author_avatar_url()
+function concise_author_avatar_url()
 {
     global $zbp;
 
-    $avatar = trim((string) frosted_opt('author_avatar'));
+    $avatar = trim((string) concise_opt('author_avatar'));
     if ($avatar === '') {
         return '';
     }
@@ -590,12 +590,12 @@ function frosted_author_avatar_url()
  *
  * @return string
  */
-function frosted_author_avatar_path($avatar = null)
+function concise_author_avatar_path($avatar = null)
 {
     global $zbp;
 
     if ($avatar === null) {
-        $avatar = frosted_opt('author_avatar');
+        $avatar = concise_opt('author_avatar');
     }
 
     $avatar = ltrim(trim((string) $avatar), '/');
@@ -613,9 +613,9 @@ function frosted_author_avatar_path($avatar = null)
  *
  * @return void
  */
-function frosted_author_avatar_delete($avatar = null)
+function concise_author_avatar_delete($avatar = null)
 {
-    $path = frosted_author_avatar_path($avatar);
+    $path = concise_author_avatar_path($avatar);
     if ($path !== '' && is_file($path)) {
         @unlink($path);
     }
@@ -626,11 +626,11 @@ function frosted_author_avatar_delete($avatar = null)
  *
  * @return string
  */
-function frosted_bg_image_url()
+function concise_bg_image_url()
 {
     global $zbp;
 
-    $bg = trim((string) frosted_opt('bg_image'));
+    $bg = trim((string) concise_opt('bg_image'));
     if ($bg === '') {
         return '';
     }
@@ -653,12 +653,12 @@ function frosted_bg_image_url()
  *
  * @return string
  */
-function frosted_bg_image_path($bg = null)
+function concise_bg_image_path($bg = null)
 {
     global $zbp;
 
     if ($bg === null) {
-        $bg = frosted_opt('bg_image');
+        $bg = concise_opt('bg_image');
     }
 
     $bg = ltrim(trim((string) $bg), '/');
@@ -676,9 +676,9 @@ function frosted_bg_image_path($bg = null)
  *
  * @return void
  */
-function frosted_bg_image_delete($bg = null)
+function concise_bg_image_delete($bg = null)
 {
-    $path = frosted_bg_image_path($bg);
+    $path = concise_bg_image_path($bg);
     if ($path !== '' && is_file($path)) {
         @unlink($path);
     }
@@ -689,7 +689,7 @@ function frosted_bg_image_delete($bg = null)
  *
  * @return Member|null
  */
-function frosted_author()
+function concise_author()
 {
     global $zbp;
 
@@ -712,7 +712,7 @@ function frosted_author()
  *
  * @return string
  */
-function frosted_initial($text)
+function concise_initial($text)
 {
     $text = trim((string) $text);
     if ($text === '') {
@@ -729,7 +729,7 @@ function frosted_initial($text)
  *
  * @return array 形如 array('article' => 0, 'comment' => 0, 'page' => 0)
  */
-function frosted_counts()
+function concise_counts()
 {
     global $zbp;
 
@@ -764,38 +764,38 @@ function frosted_counts()
  *
  * @return string
  */
-function frosted_author_card()
+function concise_author_card()
 {
     global $zbp;
 
-    if (frosted_opt('author_show') !== '1') {
+    if (concise_opt('author_show') !== '1') {
         return '';
     }
 
-    $user = frosted_author();
+    $user = concise_author();
     $name = $user ? $user->StaticName : $zbp->name;
     $intro = ($user && trim($user->Intro) !== '') ? trim($user->Intro) : $zbp->option['ZC_BLOG_SUBNAME'];
-    $avatar = frosted_author_avatar_url();
+    $avatar = concise_author_avatar_url();
     if ($avatar === '' && $user) {
         $avatar = htmlspecialchars_decode((string) $user->Avatar, ENT_QUOTES);
     }
-    $counts = frosted_counts();
+    $counts = concise_counts();
 
-    $lang = isset($zbp->lang['frosted']) ? $zbp->lang['frosted'] : array();
+    $lang = isset($zbp->lang['Concise']) ? $zbp->lang['Concise'] : array();
     $card_label = isset($lang['author_card']) ? $lang['author_card'] : '作者名片';
 
     $html = '';
-    $html .= '<section class="fr-card fr-author" aria-label="' . frosted_esc($card_label) . '">';
+    $html .= '<section class="fr-card fr-author" aria-label="' . concise_esc($card_label) . '">';
     $html .= '<div class="fr-author-avatar">';
-    $html .= '<span class="fr-author-initial">' . frosted_esc(frosted_initial($name)) . '</span>';
+    $html .= '<span class="fr-author-initial">' . concise_esc(concise_initial($name)) . '</span>';
     if ($avatar !== '') {
-        $html .= '<img src="' . frosted_esc($avatar) . '" alt="' . frosted_esc($name) . '" loading="lazy" data-fr-hide-on-error="1">';
+        $html .= '<img src="' . concise_esc($avatar) . '" alt="' . concise_esc($name) . '" loading="lazy" data-fr-hide-on-error="1">';
     }
     $html .= '</div>';
 
-    $html .= '<h2 class="fr-author-name">' . frosted_esc($name) . '</h2>';
+    $html .= '<h2 class="fr-author-name">' . concise_esc($name) . '</h2>';
     if ($intro !== '') {
-        $html .= '<p class="fr-author-intro">' . frosted_esc($intro) . '</p>';
+        $html .= '<p class="fr-author-intro">' . concise_esc($intro) . '</p>';
     }
 
     $stat_labels = array(
@@ -810,14 +810,14 @@ function frosted_author_card()
     );
     $html .= '<ul class="fr-author-stats">';
     foreach ($stats as $item) {
-        $html .= '<li><strong>' . frosted_esc($item[1]) . '</strong><span>' . frosted_esc($item[0]) . '</span></li>';
+        $html .= '<li><strong>' . concise_esc($item[1]) . '</strong><span>' . concise_esc($item[0]) . '</span></li>';
     }
     $html .= '</ul>';
 
-    $nav = frosted_nav_items();
+    $nav = concise_nav_items();
     if ($nav !== '') {
         $nav_title = isset($lang['nav']) ? $lang['nav'] : '导航';
-        $html .= '<nav class="fr-author-nav" aria-label="' . frosted_esc($nav_title) . '">';
+        $html .= '<nav class="fr-author-nav" aria-label="' . concise_esc($nav_title) . '">';
         $html .= '<ul class="fr-nav-list fr-nav-list-author">' . $nav . '</ul>';
         $html .= '</nav>';
     }
@@ -834,7 +834,7 @@ function frosted_author_card()
  *
  * @return string
  */
-function frosted_nav_items()
+function concise_nav_items()
 {
     global $zbp;
 
@@ -857,7 +857,7 @@ function frosted_nav_items()
  *
  * @return string
  */
-function frosted_latest_card($limit = 6)
+function concise_latest_card($limit = 6)
 {
     global $zbp;
 
@@ -874,7 +874,7 @@ function frosted_latest_card($limit = 6)
     $html .= '<div class="fr-widget-title">最新文章</div>';
     $html .= '<div class="fr-widget-body"><ul class="fr-widget-list">';
     foreach ($articles as $article) {
-        $html .= '<li><a href="' . frosted_esc($article->Url) . '">' . frosted_esc($article->Title) . '</a></li>';
+        $html .= '<li><a href="' . concise_esc($article->Url) . '">' . concise_esc($article->Title) . '</a></li>';
     }
     $html .= '</ul></div></div>';
 
@@ -889,7 +889,7 @@ function frosted_latest_card($limit = 6)
  *
  * @return string
  */
-function frosted_calendar()
+function concise_calendar()
 {
     global $zbp;
 
@@ -986,7 +986,7 @@ function frosted_calendar()
                 $urlRule->Rules['{%month%}'] = date('n', $ts);
                 $urlRule->Rules['{%day%}'] = date('j', $ts);
                 $url = $urlRule->Make();
-                $cells .= '<a class="fr-hm-cell is-l' . $level . '" href="' . frosted_esc($url) . '" data-date="' . $date . '" data-count="' . $count . '" aria-label="' . frosted_esc($label) . '"><span class="fr-sr-only">' . (int) $count . '</span></a>';
+                $cells .= '<a class="fr-hm-cell is-l' . $level . '" href="' . concise_esc($url) . '" data-date="' . $date . '" data-count="' . $count . '" aria-label="' . concise_esc($label) . '"><span class="fr-sr-only">' . (int) $count . '</span></a>';
             } else {
                 $cells .= '<span class="fr-hm-cell is-l0" data-date="' . $date . '" data-count="0" aria-hidden="true"></span>';
             }
@@ -1005,7 +1005,7 @@ function frosted_calendar()
 
     $monthsHtml = '';
     foreach ($monthLabels as $col => $text) {
-        $monthsHtml .= '<span class="fr-hm-month" style="left:' . ((int) $col * 14) . 'px">' . frosted_esc($text) . '</span>';
+        $monthsHtml .= '<span class="fr-hm-month" style="left:' . ((int) $col * 14) . 'px">' . concise_esc($text) . '</span>';
     }
 
     $html = '';
@@ -1042,20 +1042,20 @@ function frosted_calendar()
  *
  * @return string
  */
-function frosted_beian()
+function concise_beian()
 {
-    $beian = trim(frosted_opt('beian'));
+    $beian = trim(concise_opt('beian'));
     if ($beian === '') {
         return '';
     }
 
-    $url = trim(frosted_opt('beian_url'));
+    $url = trim(concise_opt('beian_url'));
     if ($url === '') {
         $url = 'https://beian.miit.gov.cn/';
     }
 
-    return '<a class="fr-beian" href="' . frosted_esc($url) . '" target="_blank" rel="nofollow noopener">'
-        . frosted_esc($beian) . '</a>';
+    return '<a class="fr-beian" href="' . concise_esc($url) . '" target="_blank" rel="nofollow noopener">'
+        . concise_esc($beian) . '</a>';
 }
 
 /**
@@ -1063,57 +1063,57 @@ function frosted_beian()
  *
  * @param array $topmenus 顶部菜单项集合（引用传递）
  */
-function frosted_Admin_TopMenu(&$topmenus)
+function concise_Admin_TopMenu(&$topmenus)
 {
     global $zbp;
 
     $item = MakeTopMenu(
         'root',
         '主题设置',
-        $zbp->host . 'zb_users/theme/frosted/manager.php',
+        $zbp->host . 'zb_users/theme/Concise/manager.php',
         '',
-        'topmenu_frosted',
+        'topmenu_concise',
         'icon-brush-fill'
     );
 
     if ($item !== '') {
-        $topmenus['topmenu_frosted'] = $item;
+        $topmenus['topmenu_concise'] = $item;
     }
 }
 
 /**
  * 主题管理页的子菜单入口。
  */
-function frosted_ThemeMng_SubMenu()
+function concise_ThemeMng_SubMenu()
 {
     global $zbp;
 
-    $url = $zbp->host . 'zb_users/theme/frosted/manager.php';
+    $url = $zbp->host . 'zb_users/theme/Concise/manager.php';
     if (function_exists('MakeSubMenu')) {
         echo MakeSubMenu('主题设置', $url, 'm-left', '', '', '', 'icon-brush-fill');
 
         return;
     }
 
-    echo '<a href="' . frosted_esc($url) . '">'
+    echo '<a href="' . concise_esc($url) . '">'
         . '<i class="icon-brush-fill"></i>&nbsp;主题设置</a>';
 }
 
 /**
  * 主题激活时注册钩子。
  */
-function ActivePlugin_frosted()
+function ActivePlugin_concise()
 {
     global $zbp;
 
-    $zbp->LoadLanguage('theme', 'frosted');
+    $zbp->LoadLanguage('theme', 'Concise');
 
-    Add_Filter_Plugin('Filter_Plugin_Admin_TopMenu', 'frosted_Admin_TopMenu');
-    Add_Filter_Plugin('Filter_Plugin_Admin_ThemeMng_SubMenu', 'frosted_ThemeMng_SubMenu');
+    Add_Filter_Plugin('Filter_Plugin_Admin_TopMenu', 'concise_Admin_TopMenu');
+    Add_Filter_Plugin('Filter_Plugin_Admin_ThemeMng_SubMenu', 'concise_ThemeMng_SubMenu');
 }
 
 if (isset($zbp)) {
-    $zbp->LoadLanguage('theme', 'frosted');
+    $zbp->LoadLanguage('theme', 'Concise');
 }
 
 

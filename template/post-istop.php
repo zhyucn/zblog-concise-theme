@@ -6,13 +6,13 @@ if (preg_match('/<img\b[^>]*\bsrc=(["\'])([^"\']+)\1/i', $article->Content, $m))
     $thumb = $m[2];
     $thumbEsc = htmlspecialchars($thumb, ENT_QUOTES, 'UTF-8');
 }
-$intro = frosted_excerpt($article, 120);
+$intro = concise_excerpt($article, 120);
 $postClass = 'fr-card fr-post fr-post-top fr-post-has-thumb';
 {/php}
 <article class="{$postClass}">
   <div class="fr-post-body">
     <header class="fr-post-head">
-      <span class="fr-chip fr-chip-top">{$lang['frosted']['pinned']}</span>
+      <span class="fr-chip fr-chip-top">{$lang['Concise']['pinned']}</span>
       <a class="fr-chip fr-chip-plain" href="{$article.Category.Url}">{$article.Category.Name}</a>
       <time class="fr-post-date" datetime="{$article.Time('c')}">{$article.Time('Y-m-d')}</time>
     </header>
@@ -21,10 +21,10 @@ $postClass = 'fr-card fr-post fr-post-top fr-post-has-thumb';
     <footer class="fr-post-foot">
       <span class="fr-post-author">{$article.Author.StaticName}</span>
       <span class="fr-post-sep" aria-hidden="true">·</span>
-      <span>{$article.ViewNums} {$lang['frosted']['views']}</span>
+      <span>{$article.ViewNums} {$lang['Concise']['views']}</span>
       <span class="fr-post-sep" aria-hidden="true">·</span>
-      <span>{$article.CommNums} {$lang['frosted']['comments']}</span>
-      <a class="fr-more" href="{$article.Url}">{$lang['frosted']['read_more']}<span aria-hidden="true">›</span></a>
+      <span>{$article.CommNums} {$lang['Concise']['comments']}</span>
+      <a class="fr-more" href="{$article.Url}">{$lang['Concise']['read_more']}<span aria-hidden="true">›</span></a>
     </footer>
   </div>
   {if $thumb}

@@ -6,7 +6,7 @@ if (preg_match('/<img\b[^>]*\bsrc=(["\'])([^"\']+)\1/i', $article->Content, $m))
     $thumb = $m[2];
     $thumbEsc = htmlspecialchars($thumb, ENT_QUOTES, 'UTF-8');
 }
-$intro = frosted_excerpt($article, 120);
+$intro = concise_excerpt($article, 120);
 $postClass = 'fr-card fr-post fr-post-has-thumb';
 {/php}
 <article class="{$postClass}">
@@ -20,10 +20,10 @@ $postClass = 'fr-card fr-post fr-post-has-thumb';
     <footer class="fr-post-foot">
       <span class="fr-post-author">{$article.Author.StaticName}</span>
       <span class="fr-post-sep" aria-hidden="true">·</span>
-      <span>{$article.ViewNums} {$lang['frosted']['views']}</span>
+      <span>{$article.ViewNums} {$lang['Concise']['views']}</span>
       <span class="fr-post-sep" aria-hidden="true">·</span>
-      <span>{$article.CommNums} {$lang['frosted']['comments']}</span>
-      <a class="fr-more" href="{$article.Url}">{$lang['frosted']['read_more']}<span aria-hidden="true">›</span></a>
+      <span>{$article.CommNums} {$lang['Concise']['comments']}</span>
+      <a class="fr-more" href="{$article.Url}">{$lang['Concise']['read_more']}<span aria-hidden="true">›</span></a>
     </footer>
   </div>
   {if $thumb}

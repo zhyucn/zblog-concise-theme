@@ -7,10 +7,10 @@
 <meta http-equiv="X-UA-Compatible" content="ie=edge">
 <meta name="generator" content="{$zblogphp}">
 <meta name="renderer" content="webkit">
-<title>{if $title}{$name}{php}echo frosted_esc(frosted_title_sep());{/php}{$title}{else}{$name}{/if}</title>
-{php}echo frosted_seo_head();{/php}
+<title>{if $title}{$name}{php}echo concise_esc(concise_title_sep());{/php}{$title}{else}{$name}{/if}</title>
+{php}echo concise_seo_head();{/php}
 <link rel="stylesheet" href="{$host}zb_users/theme/{$theme}/style/{$style}.css?{$themeinfo['modified']}">
-{php}echo frosted_theme_css();{/php}
+{php}echo concise_theme_css();{/php}
 <script src="{$host}zb_system/script/jquery-latest.min.js?v={$version}"></script>
 <script src="{$host}zb_system/script/zblogphp.js?v={$version}"></script>
 <script src="{$host}zb_system/script/c_html_js_add.php?{if isset($html_js_hash)}hash={$html_js_hash}&{/if}v={$version}"></script>
@@ -24,18 +24,18 @@
 {/if}
 {/if}
 </head>
-<body class="fr-body fr-t-{$type}{php}if ('1' === frosted_opt('rain_show')) { echo ' fr-rain-on'; }{/php}">
-<a class="fr-skip" href="#frMain">{$lang['frosted']['skip_to_content']}</a>
+<body class="fr-body fr-t-{$type}{php}if ('1' === concise_opt('rain_show')) { echo ' fr-rain-on'; }{/php}">
+<a class="fr-skip" href="#frMain">{$lang['Concise']['skip_to_content']}</a>
 
 <header class="fr-header">
   <div class="fr-shell fr-header-inner">
     <a class="fr-brand" href="{$host}" title="{$name}">
       {php}
-      $frLogo = frosted_logo_url();
+      $frLogo = concise_logo_url();
       if ($frLogo !== '') {
-          echo '<span class="fr-brand-badge fr-brand-badge-logo" aria-hidden="true"><img src="' . frosted_esc($frLogo) . '" alt=""></span>';
+          echo '<span class="fr-brand-badge fr-brand-badge-logo" aria-hidden="true"><img src="' . concise_esc($frLogo) . '" alt=""></span>';
       } else {
-          echo '<span class="fr-brand-badge" aria-hidden="true">' . frosted_esc(frosted_initial($GLOBALS['zbp']->name)) . '</span>';
+          echo '<span class="fr-brand-badge" aria-hidden="true">' . concise_esc(concise_initial($GLOBALS['zbp']->name)) . '</span>';
       }
       {/php}
       {if $type=='index' || $type=='category' || $type=='tag' || $type=='author' || $type=='date'}
@@ -46,8 +46,8 @@
     </a>
 
     <form class="fr-search" method="post" action="{$host}zb_system/cmd.php?act=search" role="search">
-      <label class="fr-sr-only" for="frSearchInput">{$lang['frosted']['search_placeholder']}</label>
-      <input id="frSearchInput" class="fr-search-input" type="text" name="q" value="" placeholder="{$lang['frosted']['search_placeholder']}" autocomplete="off" maxlength="60">
+      <label class="fr-sr-only" for="frSearchInput">{$lang['Concise']['search_placeholder']}</label>
+      <input id="frSearchInput" class="fr-search-input" type="text" name="q" value="" placeholder="{$lang['Concise']['search_placeholder']}" autocomplete="off" maxlength="60">
       <button class="fr-search-btn" type="submit" aria-label="{$lang['msg']['search']}">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.75" fill="none" stroke="currentColor" stroke-width="2"></circle><path d="M15.6 15.6 21 21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
       </button>
@@ -55,14 +55,14 @@
 
     <div class="fr-header-actions">
       {if $user.ID > 0}
-      <a class="fr-login" href="{$host}zb_system/admin/index.php" title="{$lang['frosted']['admin']}">
+      <a class="fr-login" href="{$host}zb_system/admin/index.php" title="{$lang['Concise']['admin']}">
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="2"></circle><path d="M4.8 20c.6-3.7 3.5-5.6 7.2-5.6s6.6 1.9 7.2 5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
-        <span>{$lang['frosted']['admin']}</span>
+        <span>{$lang['Concise']['admin']}</span>
       </a>
       {else}
-      <a class="fr-login" href="{$host}zb_system/cmd.php?act=login" title="{$lang['frosted']['login']}">
+      <a class="fr-login" href="{$host}zb_system/cmd.php?act=login" title="{$lang['Concise']['login']}">
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="2"></circle><path d="M4.8 20c.6-3.7 3.5-5.6 7.2-5.6s6.6 1.9 7.2 5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
-        <span>{$lang['frosted']['login']}</span>
+        <span>{$lang['Concise']['login']}</span>
       </a>
       {/if}
       <a class="fr-rss" href="{$feedurl}" target="_blank" rel="nofollow noopener" title="RSS">
@@ -72,7 +72,7 @@
     </div>
   </div>
 
-  <nav class="fr-nav fr-nav-top" aria-label="{$lang['frosted']['main_nav']}">
+  <nav class="fr-nav fr-nav-top" aria-label="{$lang['Concise']['main_nav']}">
     <div class="fr-shell">
       <ul class="fr-nav-list">
         {module:navbar}
@@ -82,8 +82,8 @@
 </header>
 
 <main class="fr-shell fr-layout" id="frMain">
-  <aside class="fr-side" aria-label="{$lang['frosted']['site_info']}">
-    {php}echo frosted_author_card();{/php}
+  <aside class="fr-side" aria-label="{$lang['Concise']['site_info']}">
+    {php}echo concise_author_card();{/php}
     {template:sidebar}
   </aside>
   <div class="fr-main">

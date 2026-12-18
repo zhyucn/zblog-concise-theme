@@ -7,8 +7,8 @@
 <div class="fr-widget-body">
 {if $module.HtmlID=='divCalendar'}
 {php}
-if ('1' === frosted_opt('calendar_github')) {
-    echo frosted_calendar();
+if ('1' === concise_opt('calendar_github')) {
+    echo concise_calendar();
 } else {
     echo '<div class="fr-widget-div">' . $module->Content . '</div>';
 }

@@ -3,9 +3,9 @@
   <span id="comment" class="fr-anchor" aria-hidden="true"></span>
   <div class="fr-reply-head">
     <h3 class="fr-reply-title">
-      {if $user.ID>0}{$user.StaticName} · {/if}{$lang['frosted']['add_comment']}
+      {if $user.ID>0}{$user.StaticName} · {/if}{$lang['Concise']['add_comment']}
     </h3>
-    <a class="fr-reply-cancel" rel="nofollow" id="cancel-reply" href="#divCommentPost" style="display:none;">{$lang['frosted']['cancel_reply']}</a>
+    <a class="fr-reply-cancel" rel="nofollow" id="cancel-reply" href="#divCommentPost" style="display:none;">{$lang['Concise']['cancel_reply']}</a>
   </div>
 
   <form id="frmSumbit" class="fr-form" target="_self" method="post" action="{$article.CommentPostUrl}">
@@ -42,7 +42,7 @@
 
     <div class="fr-form-actions">
       <button type="submit" name="sumbit" tabindex="6" value="{$lang['msg']['submit']}" class="fr-btn fr-btn-primary">{$lang['msg']['submit']}</button>
-      <p class="fr-form-note">{$lang['frosted']['reply_notice']}</p>
+      <p class="fr-form-note">{$lang['Concise']['reply_notice']}</p>
     </div>
   </form>
 </div>

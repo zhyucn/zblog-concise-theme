@@ -3,7 +3,7 @@
 {if count($articles)==0}
 <section class="fr-card fr-empty">
   <p class="fr-empty-mark" aria-hidden="true">◌</p>
-  <p class="fr-empty-text">{$lang['frosted']['no_post']}</p>
+  <p class="fr-empty-text">{$lang['Concise']['no_post']}</p>
 </section>
 {else}
 <div class="fr-list">
@@ -15,6 +15,6 @@
   {/if}
   {/foreach}
 </div>
-<nav class="fr-pager" aria-label="{$lang['frosted']['pagination']}">{template:pagebar}</nav>
+<nav class="fr-pager" aria-label="{$lang['Concise']['pagination']}">{template:pagebar}</nav>
 {/if}
 {template:footer}
