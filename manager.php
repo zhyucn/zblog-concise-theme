@@ -417,7 +417,7 @@ $fields = array(
 require ZBP_PATH . 'zb_system/admin/admin_header.php';
 require ZBP_PATH . 'zb_system/admin/admin_top.php';
 ?>
-<link rel="stylesheet" href="<?php echo concise_esc($zbp->host . 'zb_users/theme/Concise/style/admin.css?v=1.0.11'); ?>">
+<link rel="stylesheet" href="<?php echo concise_esc($zbp->host . 'zb_users/theme/Concise/style/admin.css?v=1.0.12'); ?>">
 
 <div id="divMain" class="fm-page">
 <div id="fmPage"<?php echo ('' !== $force_tab) ? ' data-initial-tab="' . concise_esc($force_tab) . '"' : ''; ?> data-friend-check-due="<?php echo $friends_check_due ? '1' : '0'; ?>">
@@ -760,32 +760,43 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
         <section class="fm-card">
           <h2>功能开关</h2>
           <p class="fm-sub">控制前台友情链接入口、自动审核与每周检测；关闭启用开关后前台入口和页面会隐藏，已有数据仍会保留。</p>
-          <div class="fm-row">
-            <div class="fm-label"><b>启用友情链接</b><span>关闭后前台导航不显示入口，访问友情链接页面会跳回首页</span></div>
-            <label class="fm-switch">
-              <input type="hidden" name="friends_enabled" value="0">
-              <input type="checkbox" name="friends_enabled" value="1" id="in_friends_enabled"<?php echo ('1' === $val['friends_enabled']) ? ' checked' : ''; ?>>
-              <i></i>
-            </label>
-            <span class="fm-hint" id="fmFriendsEnabledTxt"><?php echo ('1' === $val['friends_enabled']) ? '已启用' : '已关闭'; ?></span>
-          </div>
-          <div class="fm-row">
-            <div class="fm-label"><b>自动审核</b><span>访客填写已添加本站友链的页面后，系统自动抓取验证，页面包含本站链接即自动通过审核；验证失败则进入待审核</span></div>
-            <label class="fm-switch">
-              <input type="hidden" name="friends_auto_approve" value="0">
-              <input type="checkbox" name="friends_auto_approve" value="1" id="in_friends_auto_approve"<?php echo ('1' === $val['friends_auto_approve']) ? ' checked' : ''; ?>>
-              <i></i>
-            </label>
-            <span class="fm-hint" id="fmFriendsAutoApproveTxt"><?php echo ('1' === $val['friends_auto_approve']) ? '已开启' : '已关闭'; ?></span>
-          </div>
-          <div class="fm-row">
-            <div class="fm-label"><b>每周自动检测</b><span>开启后，每周首次进入本设置页时自动检测已收录友链是否仍保留本站链接：优先检测友链页面，未填写则检测网站首页；只标记状态，不会自动删除</span></div>
-            <label class="fm-switch">
-              <input type="hidden" name="friends_check_enabled" value="0">
-              <input type="checkbox" name="friends_check_enabled" value="1" id="in_friends_check_enabled"<?php echo ('1' === $val['friends_check_enabled']) ? ' checked' : ''; ?>>
-              <i></i>
-            </label>
-            <span class="fm-hint" id="fmFriendsCheckTxt"><?php echo ('1' === $val['friends_check_enabled']) ? '已开启' : '已关闭'; ?></span>
+          <div class="fm-friend-switches">
+            <div class="fm-friend-switch-item">
+              <div class="fm-friend-switch-top">
+                <b>启用友情链接</b>
+                <span class="fm-friend-switch-state" id="fmFriendsEnabledTxt"><?php echo ('1' === $val['friends_enabled']) ? '已启用' : '已关闭'; ?></span>
+                <label class="fm-switch">
+                  <input type="hidden" name="friends_enabled" value="0">
+                  <input type="checkbox" name="friends_enabled" value="1" id="in_friends_enabled"<?php echo ('1' === $val['friends_enabled']) ? ' checked' : ''; ?>>
+                  <i></i>
+                </label>
+              </div>
+              <span class="fm-friend-switch-desc">关闭后前台入口隐藏，访问 /links 跳回首页</span>
+            </div>
+            <div class="fm-friend-switch-item">
+              <div class="fm-friend-switch-top">
+                <b>自动审核</b>
+                <span class="fm-friend-switch-state" id="fmFriendsAutoApproveTxt"><?php echo ('1' === $val['friends_auto_approve']) ? '已开启' : '已关闭'; ?></span>
+                <label class="fm-switch">
+                  <input type="hidden" name="friends_auto_approve" value="0">
+                  <input type="checkbox" name="friends_auto_approve" value="1" id="in_friends_auto_approve"<?php echo ('1' === $val['friends_auto_approve']) ? ' checked' : ''; ?>>
+                  <i></i>
+                </label>
+              </div>
+              <span class="fm-friend-switch-desc">对方页面包含本站链接时自动通过审核</span>
+            </div>
+            <div class="fm-friend-switch-item">
+              <div class="fm-friend-switch-top">
+                <b>每周自动检测</b>
+                <span class="fm-friend-switch-state" id="fmFriendsCheckTxt"><?php echo ('1' === $val['friends_check_enabled']) ? '已开启' : '已关闭'; ?></span>
+                <label class="fm-switch">
+                  <input type="hidden" name="friends_check_enabled" value="0">
+                  <input type="checkbox" name="friends_check_enabled" value="1" id="in_friends_check_enabled"<?php echo ('1' === $val['friends_check_enabled']) ? ' checked' : ''; ?>>
+                  <i></i>
+                </label>
+              </div>
+              <span class="fm-friend-switch-desc">每周自动检测友链是否保留本站链接</span>
+            </div>
           </div>
         </section>
 

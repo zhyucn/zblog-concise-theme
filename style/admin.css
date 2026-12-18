@@ -121,6 +121,12 @@
 #fmPage .fm-friend-actions { flex: none; display: flex; gap: 8px; }
 #fmPage .fm-btn-sm { height: 30px !important; padding: 0 12px !important; font-size: 12px !important; }
 #fmPage .fm-friend-empty { margin: 0; font-size: 12.5px; color: var(--fm-muted); }
+#fmPage .fm-friend-switches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+#fmPage .fm-friend-switch-item { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px 14px; border: 1px solid #eef2f5; border-radius: 10px; background: #fafbfc; }
+#fmPage .fm-friend-switch-top { display: flex; align-items: center; gap: 8px; }
+#fmPage .fm-friend-switch-top b { flex: 1 1 auto; min-width: 0; font-size: 13px; font-weight: 600; color: #2b3947; white-space: nowrap; }
+#fmPage .fm-friend-switch-state { flex: none; font-size: 11.5px; color: var(--fm-muted); white-space: nowrap; }
+#fmPage .fm-friend-switch-desc { font-size: 11.5px; line-height: 1.55; color: #93a0ac; }
 #fmPage .fm-friend-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 #fmPage .fm-friend-head h2 { margin-top: 0; }
 #fmPage .fm-friend-head .fm-sub { margin-bottom: 0; }
@@ -132,4 +138,4 @@
 #fmPage .fm-friend-status.is-missing { background: #fdecec; color: #b42318; }
 #fmPage .fm-friend-status.is-error { background: #fff4e5; color: #9a5b00; }
 @media (max-width: 1080px) { #fmPage .fm-grid { grid-template-columns: 1fr; } #fmPage .fm-preview { position: static; } }
-@media (max-width: 640px) { #fmPage .fm-friend-form { grid-template-columns: 1fr; } #fmPage .fm-friend-item { flex-wrap: wrap; } #fmPage .fm-friend-actions { width: 100%; padding-left: 54px; } #fmPage .fm-friend-head { flex-wrap: wrap; } #fmPage .fm-logo-row, #fmPage .fm-avatar-row, #fmPage .fm-bg-row { flex-direction: column; align-items: flex-start; } #fmPage .fm-logo-preview { width: 100%; max-width: 280px; height: auto; aspect-ratio: 14 / 5; } #fmPage .fm-bg-preview { width: 100%; max-width: 320px; height: auto; aspect-ratio: 16 / 9; } }
+@media (max-width: 640px) { #fmPage .fm-friend-switches { grid-template-columns: 1fr; } #fmPage .fm-friend-form { grid-template-columns: 1fr; } #fmPage .fm-friend-item { flex-wrap: wrap; } #fmPage .fm-friend-actions { width: 100%; padding-left: 54px; } #fmPage .fm-friend-head { flex-wrap: wrap; } #fmPage .fm-logo-row, #fmPage .fm-avatar-row, #fmPage .fm-bg-row { flex-direction: column; align-items: flex-start; } #fmPage .fm-logo-preview { width: 100%; max-width: 280px; height: auto; aspect-ratio: 14 / 5; } #fmPage .fm-bg-preview { width: 100%; max-width: 320px; height: auto; aspect-ratio: 16 / 9; } }
