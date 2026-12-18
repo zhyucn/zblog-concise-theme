@@ -23,6 +23,11 @@ if (!$zbp->CheckRights('root')) {
     die();
 }
 
+if (!$zbp->CheckPlugin('frosted')) {
+    $zbp->ShowError(48, __FILE__, __LINE__);
+    die();
+}
+
 $defaults = frosted_defaults();
 $cfg = $zbp->Config('frosted');
 $error = '';
@@ -152,11 +157,11 @@ function frosted_admin_upload_bg($file, &$error)
 }
 
 if ('POST' === strtoupper($_SERVER['REQUEST_METHOD'])) {
+    CheckIsRefererValid();
+
     $do = (string) GetVars('do', 'POST');
 
-    if (!CheckCSRFTokenValid()) {
-        $error = '页面已过期，请刷新后重新提交。';
-    } elseif ('reset' === $do) {
+    if ('reset' === $do) {
         // 恢复默认只重置配色与面板参数，保留 Logo、作者头像、背景图片、SEO 设置、备案信息与页脚说明。
         $keep = array('logo', 'author_avatar', 'bg_image', 'beian', 'beian_url', 'footer_text', 'seo_on', 'seo_title_sep', 'seo_keywords', 'seo_description', 'seo_auto_desc', 'seo_auto_keywords', 'seo_canonical', 'seo_og');
         foreach ($defaults as $key => $value) {
@@ -325,108 +330,12 @@ $fields = array(
 require ZBP_PATH . 'zb_system/admin/admin_header.php';
 require ZBP_PATH . 'zb_system/admin/admin_top.php';
 ?>
-<style>
-#fmPage { --fm-line: #e5e9ee; --fm-muted: #6c7885; max-width: 1180px; font-size: 13px; }
-#fmPage .fm-head { margin: 0 0 18px; }
-#fmPage .fm-head h2 { margin: 0 0 6px; font-size: 19px; color: #1b2733; }
-#fmPage .fm-head p { margin: 0; color: var(--fm-muted); line-height: 1.8; }
-#fmPage .fm-grid { display: grid; grid-template-columns: minmax(0, 1fr) 348px; gap: 20px; align-items: start; }
-#fmPage .fm-card { background: #fff; border: 1px solid var(--fm-line); border-radius: 14px; padding: 20px 22px 22px; margin-bottom: 18px; }
-#fmPage .fm-card:last-child { margin-bottom: 0; }
-#fmPage .fm-card h3 { margin: 0 0 4px; font-size: 15px; color: #1b2733; }
-#fmPage .fm-block + .fm-block { margin-top: 18px; padding-top: 16px; border-top: 1px dashed #e6ebf0; }
-#fmPage .fm-block-title { margin: 0 0 4px; font-size: 13.5px; font-weight: 600; color: #2b3947; }
-#fmPage .fm-block-title::before { content: ""; display: inline-block; width: 3px; height: 12px; margin-right: 8px; border-radius: 2px; background: #24455a; vertical-align: -1px; }
-#fmPage .fm-text-short { flex: 0 0 96px; width: 96px; text-align: center; }
-#fmPage .fm-submit { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--fm-line); border-radius: 14px; padding: 14px 22px; }
-#fmPage .fm-sub { margin: 0 0 14px; font-size: 12px; color: var(--fm-muted); line-height: 1.7; }
-#fmPage .fm-presets { display: flex; flex-wrap: wrap; gap: 10px; }
-#fmPage .fm-preset { display: flex; align-items: center; gap: 9px; padding: 8px 14px 8px 8px; border: 1px solid var(--fm-line); border-radius: 999px; background: #fff; cursor: pointer; transition: border-color .18s ease, box-shadow .18s ease; }
-#fmPage .fm-preset:hover { border-color: #b9c4d0; box-shadow: 0 4px 12px rgba(30, 60, 80, .06); }
-#fmPage .fm-preset.is-active { border-color: #24455a; box-shadow: 0 0 0 2px rgba(47, 93, 122, .18); }
-#fmPage .fm-dot { width: 22px; height: 22px; border-radius: 50%; background: var(--c1); box-shadow: inset 0 0 0 6px var(--c2), inset 0 0 0 7px rgba(255,255,255,.9); }
-#fmPage .fm-preset-name { font-size: 12.5px; color: #34424f; }
-#fmPage .fm-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px dashed #eef2f5; }
-#fmPage .fm-row:last-of-type { border-bottom: 0; }
-#fmPage .fm-label { flex: 0 0 132px; }
-#fmPage .fm-label b { display: block; font-size: 13px; font-weight: 600; color: #2b3947; }
-#fmPage .fm-label span { display: block; margin-top: 2px; font-size: 11px; color: #93a0ac; line-height: 1.5; }
-#fmPage .fm-swatch { flex: none; width: 38px; height: 32px; padding: 0; border: 1px solid var(--fm-line); border-radius: 8px; background: none; cursor: pointer; }
-#fmPage .fm-hex { width: 108px; height: 32px; padding: 0 10px; border: 1px solid var(--fm-line); border-radius: 8px; font-family: Consolas, monospace; font-size: 12.5px; color: #34424f; }
-#fmPage .fm-text { flex: 1 1 auto; min-width: 0; height: 32px; padding: 0 11px; border: 1px solid var(--fm-line); border-radius: 8px; font-size: 13px; color: #34424f; }
-#fmPage .fm-range { -webkit-appearance: none; appearance: none; flex: 1 1 auto; min-width: 0; height: 6px; border-radius: 999px; background: #24455a; outline: none; }
-#fmPage .fm-range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid #24455a; box-shadow: 0 2px 6px rgba(16, 32, 48, .22); cursor: pointer; }
-#fmPage .fm-range::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid #24455a; box-shadow: 0 2px 6px rgba(16, 32, 48, .22); cursor: pointer; }
-#fmPage .fm-range:focus-visible { box-shadow: 0 0 0 3px rgba(47, 93, 122, .25); }
-#fmPage .fm-num { flex: none; width: 62px; height: 30px; padding: 0 8px; border: 1px solid var(--fm-line); border-radius: 8px; font-size: 12.5px; color: #34424f; text-align: center; }
-#fmPage .fm-switch { position: relative; flex: none; width: 46px; height: 26px; cursor: pointer; }
-#fmPage .fm-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
-#fmPage .fm-switch i { position: absolute; inset: 0; border-radius: 999px; background: #dfe5ea; transition: background .18s ease; }
-#fmPage .fm-switch i::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(16, 32, 48, .22); transition: transform .18s ease; }
-#fmPage .fm-switch input:checked + i { background: #24455a; }
-#fmPage .fm-switch input:checked + i::after { transform: translateX(20px); }
-#fmPage .fm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 6px; }
-#fmPage .fm-tabbar { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; margin-bottom: 16px; background: #fff; border: 1px solid var(--fm-line); border-radius: 14px; }
-#fmPage .fm-tab { flex: 1 1 0; min-width: 108px; height: 36px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: #5b6a78; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background .18s ease, color .18s ease; }
-#fmPage .fm-tab:hover { background: #f2f6f9; color: #24455a; }
-#fmPage .fm-tab.is-active { background: #24455a; color: #fff; box-shadow: 0 4px 10px -4px rgba(36, 69, 90, .45); }
-#fmPage .fm-tab:focus-visible { outline: 2px solid #24455a; outline-offset: 2px; }
-#fmPage .fm-panel { display: none; }
-#fmPage .fm-panel.is-active { display: block; }
-#fmPage .fm-submit { margin-top: 16px; }
-#fmPage .fm-btn { height: 36px; padding: 0 20px; border-radius: 8px; font-size: 13px; cursor: pointer; }
-#fmPage .fm-btn-primary { background: #24455a !important; border: 1px solid #1d3a4c !important; color: #fff !important; }
-#fmPage .fm-btn-plain { background: #fff !important; border: 1px solid #e0bfba !important; color: #a3392f !important; }
-#fmPage .fm-hint { font-size: 12px; color: var(--fm-muted); }
-#fmPage .fm-preview { position: sticky; top: 16px; background: #fff; border: 1px solid var(--fm-line); border-radius: 14px; padding: 14px; }
-#fmPage .fm-preview h3 { margin: 0 0 10px; font-size: 13px; color: #6c7885; font-weight: 600; }
-#fmPage .fm-pv { border-radius: 12px; overflow: hidden; padding: 10px; background: var(--pv-bg); border: 1px solid #eef1f4; }
-#fmPage .fm-pv-header { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.86); }
-#fmPage .fm-pv-badge { width: 22px; height: 22px; border-radius: 7px; background: var(--pv-accent); color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
-#fmPage .fm-pv-title { font-size: 11.5px; font-weight: 700; color: var(--pv-text); }
-#fmPage .fm-pv-search { margin-left: auto; width: 92px; height: 20px; border-radius: 999px; background: #fff; border: 1px solid #e8edf0; }
-#fmPage .fm-pv-grid { display: grid; grid-template-columns: 88px 1fr; gap: 8px; margin-top: 9px; }
-#fmPage .fm-pv-side { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 10px 6px; border-radius: 10px; background: rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.9); }
-#fmPage .fm-pv-avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--pv-accent2); overflow: hidden; }
-#fmPage .fm-pv-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
-#fmPage .fm-pv-name { font-size: 9.5px; font-weight: 700; color: var(--pv-text); }
-#fmPage .fm-pv-line { width: 100%; height: 5px; border-radius: 3px; background: rgba(47,62,70,.12); }
-#fmPage .fm-pv-line.short { width: 62%; }
-#fmPage .fm-pv-post { padding: 10px 11px; border-radius: 10px; background: rgba(255,255,255,.72); border: 1px solid rgba(255,255,255,.9); }
-#fmPage .fm-pv-chip { display: inline-block; padding: 1px 7px; border-radius: 999px; background: var(--pv-weak); color: var(--pv-accent); font-size: 8.5px; font-weight: 700; }
-#fmPage .fm-pv-post-title { margin: 6px 0 5px; font-size: 11px; font-weight: 700; line-height: 1.4; color: var(--pv-text); }
-#fmPage .fm-pv-post .fm-pv-line { margin-bottom: 4px; }
-#fmPage .fm-pv-foot { display: flex; gap: 8px; margin-top: 9px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.5); border: 1px solid rgba(255,255,255,.85); font-size: 8px; color: rgba(47,62,70,.55); }
-#fmPage .fm-pv-foot i { font-style: normal; color: var(--pv-accent); }
-#fmPage .fm-pv-tip { margin: 10px 2px 0; font-size: 11px; line-height: 1.7; color: var(--fm-muted); }
-#fmPage .fm-logo-row { display: flex; align-items: center; gap: 18px; padding: 4px 0 2px; }
-#fmPage .fm-logo-preview { flex: none; width: 280px; height: 100px; border-radius: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; overflow: hidden; color: #93a0ac; font-size: 13px; font-weight: 600; letter-spacing: .08em; }
-#fmPage .fm-logo-preview.has-logo { border: 0; background: transparent; box-shadow: none; }
-#fmPage .fm-logo-preview img { width: 100%; height: 100%; object-fit: contain; padding: 0; }
-#fmPage .fm-logo-fields { flex: 1 1 auto; min-width: 0; }
-#fmPage .fm-logo-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-#fmPage .fm-file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
-#fmPage .fm-upload { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 16px; border-radius: 8px; border: 1px dashed #b9c7d2; background: #f8fbfc; color: #3c5261; font-size: 13px; cursor: pointer; transition: border-color .18s ease, color .18s ease, background .18s ease; }
-#fmPage .fm-upload:hover { border-color: #24455a; color: #24455a; background: #fff; }
-#fmPage .fm-pv-badge img { width: 100%; height: 100%; object-fit: contain; border-radius: inherit; }
-#fmPage .fm-avatar-row { display: flex; align-items: center; gap: 20px; padding: 4px 0 2px; }
-#fmPage .fm-avatar-preview { flex: none; box-sizing: border-box; width: 88px; height: 88px; padding: 3px; border-radius: 50%; background: #24455a; }
-#fmPage .fm-avatar-preview > span,
-#fmPage .fm-avatar-preview > img { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; border-radius: 50%; background: #fff; }
-#fmPage .fm-avatar-preview > span { color: #24455a; font-size: 30px; font-weight: 700; }
-#fmPage .fm-avatar-preview > img { object-fit: cover; }
-#fmPage .fm-bg-row { display: flex; align-items: center; gap: 20px; padding: 4px 0 2px; }
-#fmPage .fm-bg-preview { flex: none; box-sizing: border-box; width: 200px; height: 112px; border: 1px solid var(--fm-line); border-radius: 10px; background: #f3f6f9; overflow: hidden; display: flex; align-items: center; justify-content: center; color: #93a0ac; font-size: 12px; font-weight: 600; letter-spacing: .04em; }
-#fmPage .fm-bg-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
-#fmPage .fm-row-rain { margin-top: 14px; border-top: 1px dashed #eef2f5; border-bottom: 0; }
-@media (max-width: 1080px) { #fmPage .fm-grid { grid-template-columns: 1fr; } #fmPage .fm-preview { position: static; } }
-@media (max-width: 640px) { #fmPage .fm-logo-row, #fmPage .fm-avatar-row, #fmPage .fm-bg-row { flex-direction: column; align-items: flex-start; } #fmPage .fm-logo-preview { width: 100%; max-width: 280px; height: auto; aspect-ratio: 14 / 5; } #fmPage .fm-bg-preview { width: 100%; max-width: 320px; height: auto; aspect-ratio: 16 / 9; } }
-</style>
+<link rel="stylesheet" href="<?php echo frosted_esc($zbp->host . 'zb_users/theme/frosted/style/admin.css?v=1.0.5.23'); ?>">
 
 <div id="divMain" class="fm-page">
 <div id="fmPage">
   <div class="fm-head">
-    <h2>Concise 主题设置</h2>
+    <h1>Concise 主题设置</h1>
     <p>设置项已按类别整理为标签页，右侧为实时预览；保存后全站生效。恢复默认只重置配色与面板参数，Logo、作者头像、背景图片、SEO 设置、备案信息与页脚说明会保留。</p>
   </div>
 
@@ -475,7 +384,7 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
 
         <div class="fm-panel" id="fmPanelAssets" role="tabpanel" aria-labelledby="fmTabAssets" data-panel="assets">
         <section class="fm-card">
-          <h3>站点 Logo</h3>
+          <h2>站点 Logo</h2>
           <p class="fm-sub">显示在页头站点名左侧。推荐 280 × 100 px 的 PNG / WebP 透明图，2 MB 以内；其他比例会等比缩放，不裁切、不拉伸。</p>
           <div class="fm-logo-row">
             <div class="fm-logo-preview<?php echo ('' !== $logo_url) ? ' has-logo' : ''; ?>">
@@ -500,7 +409,7 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
         </section>
 
         <section class="fm-card">
-          <h3>作者头像</h3>
+          <h2>作者头像</h2>
           <p class="fm-sub">显示在左侧作者名片的圆形头像，上传后立即替换。支持 PNG / JPG / WebP / GIF，2 MB 以内；建议上传 200 × 200 px 以上的正方形图片，非正方形会自动裁切居中显示。移除后恢复为站点创始人（ID 1）的头像。</p>
           <div class="fm-avatar-row">
             <div class="fm-avatar-preview<?php echo ('' !== $avatar_url) ? ' has-avatar' : ''; ?>">
@@ -525,7 +434,7 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
         </section>
 
         <section class="fm-card">
-          <h3>背景图片与下雨特效</h3>
+          <h2>背景图片与下雨特效</h2>
           <p class="fm-sub">上传的图片作为整页背景固定铺满窗口并居中显示，位于半透明面板之下。支持 PNG / JPG / WebP / GIF，2 MB 以内；建议使用简洁的横图（如 1920 × 1080 px）。图片较花时可在下方适当提高「卡片不透明度」以保证文字清晰；移除后恢复为页面底色。</p>
           <div class="fm-bg-row">
             <div class="fm-bg-preview">
@@ -562,11 +471,11 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
 
         <div class="fm-panel is-active" id="fmPanelLook" role="tabpanel" aria-labelledby="fmTabLook" data-panel="look">
         <section class="fm-card">
-          <h3>配色与面板</h3>
+          <h2>配色与面板</h2>
           <p class="fm-sub">统一管理默认配色、主题颜色与透明面板参数；颜色会写入 CSS 变量，深浅底与标签底色由主色自动派生。</p>
 
           <div class="fm-block">
-            <h4 class="fm-block-title">默认配色</h4>
+            <h3 class="fm-block-title">默认配色</h3>
             <p class="fm-sub">当前版本只保留「藏蓝白」这一套默认配色，点击可一键恢复；下方仍可单独微调颜色。</p>
             <div class="fm-presets">
               <?php foreach ($presets as $key => $preset) {
@@ -588,7 +497,7 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
           </div>
 
           <div class="fm-block">
-            <h4 class="fm-block-title">主题颜色</h4>
+            <h3 class="fm-block-title">主题颜色</h3>
             <p class="fm-sub">颜色会写入 CSS 变量，深浅底与标签底色由主色自动派生。</p>
             <?php foreach ($fields as $key => $meta) { ?>
             <div class="fm-row">
@@ -603,7 +512,7 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
           </div>
 
           <div class="fm-block">
-            <h4 class="fm-block-title">透明面板与圆角</h4>
+            <h3 class="fm-block-title">透明面板与圆角</h3>
             <p class="fm-sub">面板使用半透明纯色填充，不做背景模糊，也不使用渐变。数值越低越通透，过低会影响文字对比度。</p>
 
             <div class="fm-row">
@@ -623,7 +532,7 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
 
         <div class="fm-panel" id="fmPanelLayout" role="tabpanel" aria-labelledby="fmTabLayout" data-panel="layout">
         <section class="fm-card">
-          <h3>作者名片与页脚</h3>
+          <h2>作者名片与页脚</h2>
           <p class="fm-sub">作者名片的头像可在上方「作者头像」中上传替换，昵称、签名与统计取站点创始人（ID 1）；页脚信息留空则不显示。</p>
 
           <div class="fm-row">
@@ -653,7 +562,7 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
         </section>
 
         <section class="fm-card">
-          <h3>侧栏日历</h3>
+          <h2>侧栏日历</h2>
           <p class="fm-sub">控制侧栏「日历」模块的展示样式；关闭后恢复为 Z-Blog 默认的月历表格。</p>
 
           <div class="fm-row">
@@ -670,7 +579,7 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
 
         <div class="fm-panel" id="fmPanelSeo" role="tabpanel" aria-labelledby="fmTabSeo" data-panel="seo">
         <section class="fm-card">
-          <h3>SEO 设置</h3>
+          <h2>SEO 设置</h2>
           <p class="fm-sub">输出到前台 &lt;head&gt;：标题分隔符、关键词、描述、canonical 与 Open Graph 分享标签。若站点已安装 SEO 插件，可关闭总开关避免重复输出。</p>
 
           <div class="fm-row">

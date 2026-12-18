@@ -12,7 +12,7 @@ $postClass = 'fr-card fr-post fr-post-top fr-post-has-thumb';
 <article class="{$postClass}">
   <div class="fr-post-body">
     <header class="fr-post-head">
-      <span class="fr-chip fr-chip-top">置顶</span>
+      <span class="fr-chip fr-chip-top">{$lang['frosted']['pinned']}</span>
       <a class="fr-chip fr-chip-plain" href="{$article.Category.Url}">{$article.Category.Name}</a>
       <time class="fr-post-date" datetime="{$article.Time('c')}">{$article.Time('Y-m-d')}</time>
     </header>

@@ -3,7 +3,7 @@
 <section class="fr-card fr-pagehead">
   <p class="fr-pagehead-kicker">{$lang['frosted']['search_result']}</p>
   <h1 class="fr-pagehead-title">{$article.Title}</h1>
-  <p class="fr-pagehead-sub">共 {php}echo count($articles);{/php} 条结果</p>
+  <p class="fr-pagehead-sub">{php}echo sprintf($lang['frosted']['search_result_count'], count($articles));{/php}</p>
 </section>
 
 {if count($articles)==0}
@@ -17,6 +17,6 @@
   {template:post-search}
   {/foreach}
 </div>
-<nav class="fr-pager" aria-label="分页">{template:pagebar}</nav>
+<nav class="fr-pager" aria-label="{$lang['frosted']['pagination']}">{template:pagebar}</nav>
 {/if}
 {template:footer}

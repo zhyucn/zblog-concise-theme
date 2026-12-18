@@ -8,7 +8,7 @@
  * 3. 输出前台 CSS 变量、作者名片与兜底模块 HTML。
  *
  * @package frosted
- * @version 1.0.5.22
+ * @version 1.0.5.23
  */
 
 RegisterPlugin('frosted', 'ActivePlugin_frosted');
@@ -781,12 +781,15 @@ function frosted_author_card()
     }
     $counts = frosted_counts();
 
+    $lang = isset($zbp->lang['frosted']) ? $zbp->lang['frosted'] : array();
+    $card_label = isset($lang['author_card']) ? $lang['author_card'] : '作者名片';
+
     $html = '';
-    $html .= '<section class="fr-card fr-author" aria-label="作者名片">';
+    $html .= '<section class="fr-card fr-author" aria-label="' . frosted_esc($card_label) . '">';
     $html .= '<div class="fr-author-avatar">';
     $html .= '<span class="fr-author-initial">' . frosted_esc(frosted_initial($name)) . '</span>';
     if ($avatar !== '') {
-        $html .= '<img src="' . frosted_esc($avatar) . '" alt="' . frosted_esc($name) . '" loading="lazy" onerror="this.parentNode.removeChild(this)">';
+        $html .= '<img src="' . frosted_esc($avatar) . '" alt="' . frosted_esc($name) . '" loading="lazy" data-fr-hide-on-error="1">';
     }
     $html .= '</div>';
 
@@ -795,10 +798,15 @@ function frosted_author_card()
         $html .= '<p class="fr-author-intro">' . frosted_esc($intro) . '</p>';
     }
 
+    $stat_labels = array(
+        'article' => isset($lang['stat_articles']) ? $lang['stat_articles'] : '文章',
+        'comment' => isset($lang['stat_comments']) ? $lang['stat_comments'] : '评论',
+        'page'    => isset($lang['stat_pages']) ? $lang['stat_pages'] : '页面',
+    );
     $stats = array(
-        array('文章', $counts['article']),
-        array('评论', $counts['comment']),
-        array('页面', $counts['page']),
+        array($stat_labels['article'], $counts['article']),
+        array($stat_labels['comment'], $counts['comment']),
+        array($stat_labels['page'], $counts['page']),
     );
     $html .= '<ul class="fr-author-stats">';
     foreach ($stats as $item) {
@@ -808,7 +816,7 @@ function frosted_author_card()
 
     $nav = frosted_nav_items();
     if ($nav !== '') {
-        $nav_title = isset($zbp->lang['frosted']['nav']) ? $zbp->lang['frosted']['nav'] : '导航';
+        $nav_title = isset($lang['nav']) ? $lang['nav'] : '导航';
         $html .= '<nav class="fr-author-nav" aria-label="' . frosted_esc($nav_title) . '">';
         $html .= '<ul class="fr-nav-list fr-nav-list-author">' . $nav . '</ul>';
         $html .= '</nav>';
@@ -862,13 +870,13 @@ function frosted_latest_card($limit = 6)
         return '';
     }
 
-    $html = '<dl class="fr-widget fr-widget-fallback">';
-    $html .= '<dt class="fr-widget-title">最新文章</dt>';
-    $html .= '<dd class="fr-widget-body"><ul class="fr-widget-list">';
+    $html = '<div class="fr-widget fr-widget-fallback">';
+    $html .= '<div class="fr-widget-title">最新文章</div>';
+    $html .= '<div class="fr-widget-body"><ul class="fr-widget-list">';
     foreach ($articles as $article) {
         $html .= '<li><a href="' . frosted_esc($article->Url) . '">' . frosted_esc($article->Title) . '</a></li>';
     }
-    $html .= '</ul></dd></dl>';
+    $html .= '</ul></div></div>';
 
     return $html;
 }
@@ -980,7 +988,7 @@ function frosted_calendar()
                 $url = $urlRule->Make();
                 $cells .= '<a class="fr-hm-cell is-l' . $level . '" href="' . frosted_esc($url) . '" data-date="' . $date . '" data-count="' . $count . '" aria-label="' . frosted_esc($label) . '"><span class="fr-sr-only">' . (int) $count . '</span></a>';
             } else {
-                $cells .= '<span class="fr-hm-cell is-l0" data-date="' . $date . '" data-count="0" role="gridcell" aria-label="' . frosted_esc($label) . '"></span>';
+                $cells .= '<span class="fr-hm-cell is-l0" data-date="' . $date . '" data-count="0" aria-hidden="true"></span>';
             }
         }
     }
@@ -1010,16 +1018,16 @@ function frosted_calendar()
     $html .= '<div class="fr-hm-weekdays" aria-hidden="true">';
     $html .= '<span style="grid-row:2">一</span><span style="grid-row:4">三</span><span style="grid-row:6">五</span>';
     $html .= '</div>';
-    $html .= '<div class="fr-hm-scroll" tabindex="0" aria-label="文章发布日历，可横向滚动查看">';
+    $html .= '<div class="fr-hm-scroll" tabindex="0" role="region" aria-label="文章发布日历，可横向滚动查看">';
     $html .= '<div class="fr-hm-inner">';
     $html .= '<div class="fr-hm-months" aria-hidden="true">' . $monthsHtml . '</div>';
-    $html .= '<div class="fr-hm-grid" role="grid" aria-label="最近一年的文章发布情况">' . $cells . '</div>';
+    $html .= '<div class="fr-hm-grid" role="group" aria-label="最近一年的文章发布情况">' . $cells . '</div>';
     $html .= '</div>';
     $html .= '</div>';
     $html .= '</div>';
     $html .= '<div class="fr-hm-foot">';
     $html .= '<span class="fr-hm-foot-hint">点击有文章的格子查看当天归档</span>';
-    $html .= '<span class="fr-hm-legend">少<span class="fr-hm-legend-cells">';
+    $html .= '<span class="fr-hm-legend">少<span class="fr-hm-legend-cells" aria-hidden="true">';
     $html .= '<i class="fr-hm-cell is-l0"></i><i class="fr-hm-cell is-l1"></i><i class="fr-hm-cell is-l2"></i><i class="fr-hm-cell is-l3"></i><i class="fr-hm-cell is-l4"></i>';
     $html .= '</span>多</span>';
     $html .= '</div>';
@@ -1060,7 +1068,7 @@ function frosted_Admin_LeftMenu(&$leftmenus)
     global $zbp;
 
     $item = MakeLeftMenu(
-        'ThemeMng',
+        'root',
         '主题设置',
         $zbp->host . 'zb_users/theme/frosted/manager.php',
         'nav_frosted',
@@ -1081,7 +1089,14 @@ function frosted_ThemeMng_SubMenu()
 {
     global $zbp;
 
-    echo '<a href="' . frosted_esc($zbp->host . 'zb_users/theme/frosted/manager.php') . '">'
+    $url = $zbp->host . 'zb_users/theme/frosted/manager.php';
+    if (function_exists('MakeSubMenu')) {
+        echo MakeSubMenu('主题设置', $url, 'm-left', '', '', '', 'icon-brush-fill');
+
+        return;
+    }
+
+    echo '<a href="' . frosted_esc($url) . '">'
         . '<i class="icon-brush-fill"></i>&nbsp;主题设置</a>';
 }
 

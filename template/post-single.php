@@ -1,7 +1,7 @@
 {* Template Name:文章页文章内容 *}
 <article class="fr-card fr-single">
-  <nav class="fr-crumbs" aria-label="面包屑">
-    <a href="{$host}">首页</a>
+  <nav class="fr-crumbs" aria-label="{$lang['frosted']['breadcrumb']}">
+    <a href="{$host}">{$lang['frosted']['home']}</a>
     <span class="fr-crumb-sep" aria-hidden="true">/</span>
     <a href="{$article.Category.Url}">{$article.Category.Name}</a>
   </nav>

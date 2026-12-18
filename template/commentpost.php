@@ -1,6 +1,6 @@
 {* Template Name:评论发布框 *}
 <div class="fr-reply" id="divCommentPost">
-  <a id="comment" class="fr-anchor" aria-hidden="true"></a>
+  <span id="comment" class="fr-anchor" aria-hidden="true"></span>
   <div class="fr-reply-head">
     <h3 class="fr-reply-title">
       {if $user.ID>0}{$user.StaticName} · {/if}{$lang['frosted']['add_comment']}
@@ -23,11 +23,11 @@
       </div>
       <div class="fr-form-row">
         <label for="inpEmail">{$lang['msg']['email']}</label>
-        <input type="text" name="inpEmail" id="inpEmail" class="fr-input" value="{$user.Email}" tabindex="2" autocomplete="email">
+        <input type="email" name="inpEmail" id="inpEmail" class="fr-input" value="{$user.Email}" tabindex="2" autocomplete="email">
       </div>
       <div class="fr-form-row">
         <label for="inpHomePage">{$lang['msg']['homepage']}</label>
-        <input type="text" name="inpHomePage" id="inpHomePage" class="fr-input" value="{$user.HomePage}" tabindex="3" autocomplete="url">
+        <input type="url" name="inpHomePage" id="inpHomePage" class="fr-input" value="{$user.HomePage}" tabindex="3" autocomplete="url">
       </div>
     </div>
     <div class="fr-form-row">
@@ -41,7 +41,7 @@
     </div>
 
     <div class="fr-form-actions">
-      <button type="submit" name="sumbit" tabindex="6" value="提交" class="fr-btn fr-btn-primary" onclick="return zbp.comment.post()">{$lang['msg']['submit']}</button>
+      <button type="submit" name="sumbit" tabindex="6" value="{$lang['msg']['submit']}" class="fr-btn fr-btn-primary">{$lang['msg']['submit']}</button>
       <p class="fr-form-note">{$lang['frosted']['reply_notice']}</p>
     </div>
   </form>

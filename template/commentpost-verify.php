@@ -3,6 +3,6 @@
 <div class="fr-verify">
   <label for="inpVerify">{$lang['msg']['validcode']}<span class="fr-req">*</span></label>
   <input type="text" name="inpVerify" id="inpVerify" class="fr-input" value="" tabindex="4" autocomplete="off" inputmode="text">
-  <img class="fr-verify-img" src="{$article.ValidCodeUrl}" alt="{$lang['msg']['validcode']}" title="点击刷新验证码" onclick="javascript:this.src='{$article.ValidCodeUrl}&amp;tm='+Math.random();">
+  <img class="fr-verify-img" src="{$article.ValidCodeUrl}" alt="{$lang['msg']['validcode']}" title="{$lang['frosted']['refresh_verify']}" data-fr-verify-url="{$article.ValidCodeUrl}">
 </div>
 {/if}

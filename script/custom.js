@@ -275,3 +275,53 @@
     }
   });
 })();
+
+/**
+ * 评论区与图片交互：不使用内联事件属性，统一通过事件委托绑定。
+ */
+(function () {
+  'use strict';
+
+  // 头像加载失败时移除破损图片，保留文字首字/图标兜底。
+  document.addEventListener('error', function (e) {
+    var img = e.target;
+    if (img && img.tagName === 'IMG' && img.getAttribute('data-fr-hide-on-error') === '1' && img.parentNode) {
+      img.parentNode.removeChild(img);
+    }
+  }, true);
+
+  // 评论「回复」按钮：调用 Z-Blog 评论接口并阻止默认跳转。
+  document.addEventListener('click', function (e) {
+    var target = e.target;
+    var reply = target && target.closest ? target.closest('[data-fr-reply]') : null;
+    if (!reply) {
+      return;
+    }
+    if (window.zbp && zbp.comment && typeof zbp.comment.reply === 'function') {
+      e.preventDefault();
+      zbp.comment.reply(reply.getAttribute('data-fr-reply'));
+    }
+  });
+
+  // 点击验证码图片刷新。
+  document.addEventListener('click', function (e) {
+    var img = e.target;
+    if (img && img.tagName === 'IMG' && img.classList && img.classList.contains('fr-verify-img')) {
+      var base = img.getAttribute('data-fr-verify-url') || img.getAttribute('src') || '';
+      if (base) {
+        img.src = base + ((base.indexOf('?') >= 0) ? '&' : '?') + 'tm=' + Math.random();
+      }
+    }
+  });
+
+  // 评论表单提交：交给 Z-Blog 评论接口处理。
+  var form = document.getElementById('frmSumbit');
+  if (form) {
+    form.addEventListener('submit', function (e) {
+      if (window.zbp && zbp.comment && typeof zbp.comment.post === 'function') {
+        e.preventDefault();
+        zbp.comment.post();
+      }
+    });
+  }
+})();

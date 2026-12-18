@@ -212,10 +212,13 @@ a {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  margin: 0;
+  font: inherit;
   line-height: 1.35;
 }
 
 .fr-brand-name {
+  margin: 0;
   font-size: 19px;
   font-weight: 700;
   letter-spacing: 0.4px;

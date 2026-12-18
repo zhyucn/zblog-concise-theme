@@ -8,19 +8,19 @@
     {if $article.CommNums>0}<span class="fr-comments-count">{$article.CommNums}</span>{/if}
   </header>
 
-  <label id="AjaxCommentBegin"></label>
+  <span id="AjaxCommentBegin" aria-hidden="true"></span>
 
   {if empty($comments)}
-  <p class="fr-comments-empty">还没有评论，来说两句吧。</p>
+  <p class="fr-comments-empty">{$lang['frosted']['no_comments']}</p>
   {/if}
 
   {foreach $comments as $key => $comment}
   {template:comment}
   {/foreach}
 
-  <nav class="fr-pager fr-pager-comments">{template:pagebar}</nav>
+  <nav class="fr-pager fr-pager-comments" aria-label="{$lang['frosted']['pagination']}">{template:pagebar}</nav>
 
-  <label id="AjaxCommentEnd"></label>
+  <span id="AjaxCommentEnd" aria-hidden="true"></span>
 
   {template:commentpost}
 </section>

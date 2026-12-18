@@ -15,6 +15,6 @@
   {/if}
   {/foreach}
 </div>
-<nav class="fr-pager" aria-label="分页">{template:pagebar}</nav>
+<nav class="fr-pager" aria-label="{$lang['frosted']['pagination']}">{template:pagebar}</nav>
 {/if}
 {template:footer}

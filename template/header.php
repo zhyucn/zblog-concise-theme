@@ -18,10 +18,14 @@
 {$header}
 {if $type=='index'&&$page=='1'}
 <link rel="alternate" type="application/rss+xml" href="{$feedurl}" title="{$name}">
+{if $option['ZC_XMLRPC_ENABLE']}
+<link rel="EditURI" type="application/rsd+xml" title="RSD" href="{$host}zb_system/xml-rpc/?rsd">
+<link rel="wlwmanifest" type="application/wlwmanifest+xml" href="{$host}zb_system/xml-rpc/wlwmanifest.xml">
+{/if}
 {/if}
 </head>
 <body class="fr-body fr-t-{$type}{php}if ('1' === frosted_opt('rain_show')) { echo ' fr-rain-on'; }{/php}">
-<a class="fr-skip" href="#frMain">跳到正文</a>
+<a class="fr-skip" href="#frMain">{$lang['frosted']['skip_to_content']}</a>
 
 <header class="fr-header">
   <div class="fr-shell fr-header-inner">
@@ -34,9 +38,11 @@
           echo '<span class="fr-brand-badge" aria-hidden="true">' . frosted_esc(frosted_initial($GLOBALS['zbp']->name)) . '</span>';
       }
       {/php}
-      <span class="fr-brand-text">
-        <strong class="fr-brand-name">{$name}</strong>
-      </span>
+      {if $type=='index' || $type=='category' || $type=='tag' || $type=='author' || $type=='date'}
+      <h1 class="fr-brand-text"><span class="fr-brand-name">{$name}</span></h1>
+      {else}
+      <span class="fr-brand-text"><strong class="fr-brand-name">{$name}</strong></span>
+      {/if}
     </a>
 
     <form class="fr-search" method="post" action="{$host}zb_system/cmd.php?act=search" role="search">
@@ -66,7 +72,7 @@
     </div>
   </div>
 
-  <nav class="fr-nav fr-nav-top" aria-label="主导航">
+  <nav class="fr-nav fr-nav-top" aria-label="{$lang['frosted']['main_nav']}">
     <div class="fr-shell">
       <ul class="fr-nav-list">
         {module:navbar}
@@ -76,7 +82,7 @@
 </header>
 
 <main class="fr-shell fr-layout" id="frMain">
-  <aside class="fr-side" aria-label="站点信息">
+  <aside class="fr-side" aria-label="{$lang['frosted']['site_info']}">
     {php}echo frosted_author_card();{/php}
     {template:sidebar}
   </aside>

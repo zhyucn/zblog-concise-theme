@@ -2,16 +2,16 @@
 <theme version="php">
 <id>frosted</id>
 <name>Concise</name>
-<url>http://127.0.0.1:8081/</url>
+<url>http://www.knmo.cn/</url>
 <note>左侧作者卡 + 右侧文章流的宽屏透明主题</note>
 <description>Concise 是一套宽屏双栏布局的 Z-BlogPHP 主题：顶部为站点标识、搜索框、登录入口与 RSS 按钮，左侧固定为作者名片与信息模块，右侧为文章流与正文页。整体采用半透明纯色面板，不做背景模糊，也不使用渐变，依靠纯平面底色与半透明层叠呈现清晰的透明质感；配色以纯白为底，主色为藏蓝、辅色为灰蓝，保留男性向的沉稳感，同时让透明面板在白底上有清晰的边界。文章列表右侧显示正文首图缩略图，并支持独立 Logo、作者头像与页面背景图上传，背景可开启下雨特效并由后台一键开关（默认关闭）。后台「主题管理 → 主题设置」将默认配色、主题颜色与透明面板参数合并在一张卡片中（默认使用「藏蓝白」配色，可微调主色/辅色/底色/文字色、卡片不透明度与圆角），另有 SEO 设置（默认关闭；开启后可配置标题分隔符、站点关键词与描述、自动提取描述/关键词、canonical 与 Open Graph 标签）以及页脚备案信息；恢复默认时保留 Logo、作者头像、背景图片、SEO 设置、备案号与页脚说明。纯 CSS 实现，不依赖外部图片与字体；侧栏「日历」模块可选 GitHub 风格的文章发布热力图（默认关闭，使用 Z-Blog 默认月历），后台一键开关。</description>
 <path>manager.php</path>
 <include>include.php</include>
 <level>1</level>
 <author>
-  <name>Doubao</name>
-  <email>noreply@example.com</email>
-  <url>http://127.0.0.1:8081/</url>
+  <name>knmo</name>
+  <email></email>
+  <url>http://www.knmo.cn/</url>
 </author>
 <source>
   <name></name>
@@ -19,9 +19,9 @@
   <url></url>
 </source>
 <adapted>173555</adapted>
-<version>1.0.5.22</version>
+<version>1.0.5.23</version>
 <pubdate>2026-12-15</pubdate>
-<modified>20261218210000</modified>
+<modified>2026-12-18</modified>
 <price>0</price>
 <phpver>7.2</phpver>
 <advanced>

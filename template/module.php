@@ -1,10 +1,10 @@
 {* Template Name:单个模块 *}
 {if $module.Content}
-<dl class="fr-widget" id="{$module.HtmlID}">
+<div class="fr-widget" id="{$module.HtmlID}">
 {if (!$module.IsHideTitle)&&($module.Name)}
-<dt class="fr-widget-title">{$module.Name}</dt>
+<div class="fr-widget-title">{$module.Name}</div>
 {/if}
-<dd class="fr-widget-body">
+<div class="fr-widget-body">
 {if $module.HtmlID=='divCalendar'}
 {php}
 if ('1' === frosted_opt('calendar_github')) {
@@ -21,6 +21,6 @@ if ('1' === frosted_opt('calendar_github')) {
 <ul class="fr-widget-list">{$module.Content}</ul>
 {/if}
 {/if}
-</dd>
-</dl>
+</div>
+</div>
 {/if}
