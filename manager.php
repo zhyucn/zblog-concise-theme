@@ -330,7 +330,7 @@ $fields = array(
 require ZBP_PATH . 'zb_system/admin/admin_header.php';
 require ZBP_PATH . 'zb_system/admin/admin_top.php';
 ?>
-<link rel="stylesheet" href="<?php echo frosted_esc($zbp->host . 'zb_users/theme/frosted/style/admin.css?v=1.0.5.23'); ?>">
+<link rel="stylesheet" href="<?php echo frosted_esc($zbp->host . 'zb_users/theme/frosted/style/admin.css?v=1.0'); ?>">
 
 <div id="divMain" class="fm-page">
 <div id="fmPage">

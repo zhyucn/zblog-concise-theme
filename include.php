@@ -8,7 +8,7 @@
  * 3. 输出前台 CSS 变量、作者名片与兜底模块 HTML。
  *
  * @package frosted
- * @version 1.0.5.23
+ * @version 1.0
  */
 
 RegisterPlugin('frosted', 'ActivePlugin_frosted');
