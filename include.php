@@ -8,7 +8,7 @@
  * 3. 输出前台 CSS 变量、作者名片与兜底模块 HTML。
  *
  * @package concise
- * @version 1.0.8
+ * @version 1.0.9
  */
 
 RegisterPlugin('Concise', 'ActivePlugin_concise');
@@ -861,7 +861,7 @@ function concise_nav_items()
         $content = preg_replace('/\s+id=(["\'])[^"\']*\1/i', '', $content);
 
         // 移除模块中已有的友情链接条目，统一由主题在末尾追加，保证它永远是最后一个。
-        $content = preg_replace('#<li\b[^>]*>(?:(?!</li>).)*friends=1(?:(?!</li>).)*</li>#is', '', $content);
+        $content = preg_replace('~<li\b[^>]*>(?:(?!</li>).)*(?:friends=1|/links(?=["\']?[?#\s>]))(?:(?!</li>).)*</li>~is', '', $content);
 
         // 删除页面后系统 navbar 模块可能残留空链接条目，过滤掉避免渲染出空白按钮。
         $content = preg_replace_callback(
@@ -1211,7 +1211,7 @@ function concise_friends_url()
 
     $host = isset($zbp->host) ? (string) $zbp->host : '/';
 
-    return rtrim($host, '/') . '/?friends=1';
+    return rtrim($host, '/') . '/links';
 }
 
 /**
@@ -1795,7 +1795,8 @@ function concise_friends_redirect($query)
 {
     $target = concise_friends_url();
     if ($query !== '') {
-        $target .= '&' . $query;
+        $sep = (strpos($target, '?') === false) ? '?' : '&';
+        $target .= $sep . ltrim($query, '&?');
     }
     header('Location: ' . $target);
     exit;
@@ -1917,7 +1918,7 @@ function concise_ViewAuto_Begin($original_url, $url)
 
     $path = trim((string) $url, '/');
     $is_friends = (isset($_GET['friends']) && !is_array($_GET['friends']) && (string) $_GET['friends'] === '1')
-        || 'friends' === $path;
+        || 'friends' === $path || 'links' === $path;
     if (!$is_friends) {
         return;
     }
