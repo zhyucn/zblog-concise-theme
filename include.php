@@ -1,0 +1,1115 @@
+<?php
+/**
+ * Frosted 透明小清新 —— 主题入口文件
+ *
+ * 职责：
+ * 1. 注册主题语言包与后台钩子（左侧菜单、主题管理子菜单）；
+ * 2. 提供主题配置的读取、校验与默认值；
+ * 3. 输出前台 CSS 变量、作者名片与兜底模块 HTML。
+ *
+ * @package frosted
+ * @version 1.0.5.20
+ */
+
+RegisterPlugin('frosted', 'ActivePlugin_frosted');
+
+/**
+ * 主题配置默认值，键名与 manager.php 表单字段一一对应。
+ *
+ * @return array
+ */
+function frosted_defaults()
+{
+    return array(
+        'color_accent'  => '#24445e',
+        'color_accent2' => '#46647a',
+        'color_bg'      => '#ffffff',
+        'color_text'    => '#17222b',
+        'card_alpha'    => '48',
+        'card_radius'   => '22',
+        'author_show'   => '1',
+        'author_avatar' => '',
+        'bg_image'      => '',
+        'rain_show'     => '1',
+        'logo'          => '',
+        'beian'         => '',
+        'beian_url'     => 'https://beian.miit.gov.cn/',
+        'footer_text'   => '',
+        'seo_on'            => '1',
+        'seo_title_sep'     => ' - ',
+        'seo_keywords'      => '',
+        'seo_description'   => '',
+        'seo_auto_desc'     => '1',
+        'seo_auto_keywords' => '1',
+        'seo_canonical'     => '1',
+        'seo_og'            => '1',
+        'calendar_github'   => '1',
+    );
+}
+
+/**
+ * 读取主题配置（带默认值兜底，单次请求内静态缓存）。
+ *
+ * @param string|null $key 为空时返回全部配置
+ *
+ * @return array|string
+ */
+function frosted_opt($key = null)
+{
+    global $zbp;
+
+    static $opts = null;
+
+    if ($opts === null) {
+        $opts = frosted_defaults();
+        if (isset($zbp)) {
+            $cfg = $zbp->Config('frosted');
+            foreach (array_keys($opts) as $k) {
+                if (!isset($cfg->$k)) {
+                    continue;
+                }
+                $raw = (string) $cfg->$k;
+                if ('seo_title_sep' === $k) {
+                    // 分隔符可能包含首尾空格，不能被 trim 吃掉。
+                    if ($raw !== '') {
+                        $opts[$k] = $raw;
+                    }
+                    continue;
+                }
+                if (trim($raw) !== '') {
+                    $opts[$k] = trim($raw);
+                }
+            }
+        }
+    }
+
+    if ($key === null) {
+        return $opts;
+    }
+
+    return isset($opts[$key]) ? $opts[$key] : '';
+}
+
+/**
+ * 取一个合法的十六进制颜色，非法时回退默认值。
+ *
+ * @param string $key 配置键
+ *
+ * @return string
+ */
+function frosted_color($key)
+{
+    $value = frosted_opt($key);
+    $defaults = frosted_defaults();
+
+    return preg_match('/^#[0-9a-fA-F]{6}$/', $value) ? $value : $defaults[$key];
+}
+
+/**
+ * 取一个被限制在区间内的整数配置。
+ *
+ * @param string $key   配置键
+ * @param int    $min   下限
+ * @param int    $max   上限
+ * @param int    $fallback 兜底值
+ *
+ * @return int
+ */
+function frosted_num($key, $min, $max, $fallback)
+{
+    $value = frosted_opt($key);
+    if (!preg_match('/^\d+$/', $value)) {
+        return $fallback;
+    }
+
+    return max($min, min($max, (int) $value));
+}
+
+/**
+ * 十六进制颜色转 rgba()，用于光斑与描边。
+ *
+ * @param string $hex   形如 #24455a
+ * @param float  $alpha 透明度 0-1
+ *
+ * @return string
+ */
+function frosted_rgba($hex, $alpha = 0.3)
+{
+    $hex = ltrim($hex, '#');
+    if (strlen($hex) !== 6) {
+        return 'rgba(36,69,90,' . $alpha . ')';
+    }
+
+    $r = hexdec(substr($hex, 0, 2));
+    $g = hexdec(substr($hex, 2, 2));
+    $b = hexdec(substr($hex, 4, 2));
+
+    return 'rgba(' . $r . ',' . $g . ',' . $b . ',' . $alpha . ')';
+}
+
+/**
+ * 将颜色向白色混合，生成浅色底（用于标签底色、悬停背景）。
+ *
+ * @param string $hex   形如 #24455a
+ * @param float  $ratio 混白比例 0-1
+ *
+ * @return string
+ */
+function frosted_mix_white($hex, $ratio = 0.88)
+{
+    $hex = ltrim($hex, '#');
+    if (strlen($hex) !== 6) {
+        return '#f2fbfa';
+    }
+
+    $r = (int) round(hexdec(substr($hex, 0, 2)) + (255 - hexdec(substr($hex, 0, 2))) * $ratio);
+    $g = (int) round(hexdec(substr($hex, 2, 2)) + (255 - hexdec(substr($hex, 2, 2))) * $ratio);
+    $b = (int) round(hexdec(substr($hex, 4, 2)) + (255 - hexdec(substr($hex, 4, 2))) * $ratio);
+
+    return sprintf('#%02x%02x%02x', $r, $g, $b);
+}
+
+/**
+ * 生成前台主题 CSS 变量。
+ *
+ * @return string
+ */
+function frosted_theme_css()
+{
+    $accent = frosted_color('color_accent');
+    $accent2 = frosted_color('color_accent2');
+    $bg = frosted_color('color_bg');
+    $text = frosted_color('color_text');
+    $alpha = frosted_num('card_alpha', 25, 90, 48) / 100;
+    $radius = frosted_num('card_radius', 8, 32, 22);
+
+    $bg_image = frosted_bg_image_url();
+    if ($bg_image !== '' && strpbrk($bg_image, "\"'\\<> \t\r\n") !== false) {
+        $bg_image = '';
+    }
+    $bg_image_css = ($bg_image !== '') ? 'url("' . $bg_image . '")' : 'none';
+
+    $css = ':root{'
+        . '--fr-accent:' . $accent . ';'
+        . '--fr-accent-2:' . $accent2 . ';'
+        . '--fr-accent-weak:' . frosted_mix_white($accent, 0.88) . ';'
+        . '--fr-accent-line:' . frosted_rgba($accent, 0.28) . ';'
+        . '--fr-bg:' . $bg . ';'
+        . '--fr-bg-image:' . $bg_image_css . ';'
+        . '--fr-text:' . $text . ';'
+        . '--fr-card:rgba(255,255,255,' . $alpha . ');'
+        . '--fr-card-strong:rgba(255,255,255,' . min(0.86, $alpha + 0.14) . ');'
+        . '--fr-radius:' . $radius . 'px;'
+        . '--fr-radius-sm:' . max(10, $radius - 8) . 'px;'
+        . '}';
+
+    return '<style id="fr-theme-vars">' . $css . '</style>';
+}
+
+/**
+ * 取页面标题分隔符；SEO 总开关关闭时回退默认值。
+ *
+ * @return string
+ */
+function frosted_title_sep()
+{
+    if (frosted_opt('seo_on') !== '1') {
+        return ' - ';
+    }
+
+    $sep = frosted_opt('seo_title_sep');
+
+    return ($sep === '') ? ' - ' : $sep;
+}
+
+/**
+ * 截断纯文本并在超出时追加省略号。
+ *
+ * @param string $text   纯文本
+ * @param int    $length 最大字符数
+ *
+ * @return string
+ */
+function frosted_truncate_text($text, $length = 150)
+{
+    $text = trim((string) $text);
+    if ($text === '') {
+        return '';
+    }
+
+    $length = max(10, (int) $length);
+    $hasMb = function_exists('mb_strlen') && function_exists('mb_substr');
+    $len = $hasMb ? mb_strlen($text, 'UTF-8') : strlen($text);
+
+    if ($len > $length) {
+        $text = $hasMb ? mb_substr($text, 0, $length, 'UTF-8') : substr($text, 0, $length);
+        $text .= '…';
+    }
+
+    return $text;
+}
+
+/**
+ * 把多个关键词来源拆分、去重并拼接为英文逗号分隔的字符串。
+ *
+ * @param array $parts 关键词来源
+ *
+ * @return string
+ */
+function frosted_join_keywords($parts)
+{
+    $out = array();
+    foreach ((array) $parts as $part) {
+        $pieces = preg_split('/[,，、;；]+/u', (string) $part);
+        if (!is_array($pieces)) {
+            $pieces = array((string) $part);
+        }
+        foreach ($pieces as $piece) {
+            $piece = trim(strip_tags($piece));
+            if ($piece !== '' && !in_array($piece, $out, true)) {
+                $out[] = $piece;
+            }
+        }
+    }
+
+    return implode(',', $out);
+}
+
+/**
+ * 输出前台 <head> 中由主题管理的 SEO 标签：description、keywords、canonical 与 Open Graph。
+ *
+ * 总开关关闭时保持旧行为：仅首页输出网站副标题作为 description。
+ *
+ * @return string
+ */
+function frosted_seo_head()
+{
+    global $zbp;
+
+    if (!isset($zbp)) {
+        return '';
+    }
+
+    $tags = array();
+    if (isset($zbp->template) && is_object($zbp->template) && method_exists($zbp->template, 'GetTagsAll')) {
+        $tags = $zbp->template->GetTagsAll();
+    }
+
+    $type = isset($tags['type']) ? (string) $tags['type'] : 'index';
+    $page = isset($tags['page']) ? (int) $tags['page'] : 1;
+
+    if (frosted_opt('seo_on') !== '1') {
+        if ('index' === $type) {
+            return '<meta name="description" content="' . frosted_esc($zbp->subname) . '">' . "\n";
+        }
+
+        return '';
+    }
+
+    $site_name = (string) $zbp->name;
+    $site_desc = trim(frosted_opt('seo_description'));
+    if ($site_desc === '') {
+        $site_desc = trim((string) $zbp->subname);
+    }
+    $site_kw = frosted_opt('seo_keywords');
+    $auto_desc = ('1' === frosted_opt('seo_auto_desc'));
+    $auto_kw = ('1' === frosted_opt('seo_auto_keywords'));
+
+    $article = isset($tags['article']) ? $tags['article'] : null;
+    $category = isset($tags['category']) ? $tags['category'] : null;
+    $tag = isset($tags['tag']) ? $tags['tag'] : null;
+    $author = isset($tags['author']) ? $tags['author'] : null;
+    $url = isset($tags['url']) ? (string) $tags['url'] : '';
+
+    $desc = '';
+    $kw = '';
+    $canonical = '';
+    $og_type = 'website';
+    $og_image = '';
+
+    $title_var = isset($tags['title']) ? trim(strip_tags((string) $tags['title'])) : '';
+    $page_title = ($title_var !== '') ? $site_name . frosted_title_sep() . $title_var : $site_name;
+
+    $is_post = in_array($type, array('article', 'page'), true) && is_object($article);
+
+    if ($is_post) {
+        $og_type = ('article' === $type) ? 'article' : 'website';
+        $canonical = (string) $article->Url;
+
+        if ($auto_desc) {
+            $text = frosted_plain_text($article->Intro);
+            if ($text === '') {
+                $text = frosted_plain_text($article->Content);
+            }
+            $desc = frosted_truncate_text($text, 150);
+        }
+
+        if ($auto_kw && 'article' === $type) {
+            $kw = frosted_join_keywords(array($article->TagsName));
+        }
+
+        if (preg_match('/<img\b[^>]*\bsrc=(["\'])([^"\']+)\1/i', (string) $article->Content, $m)) {
+            $og_image = $m[2];
+        }
+    } elseif ('category' === $type && is_object($category)) {
+        if ($auto_desc && trim((string) $category->Intro) !== '') {
+            $desc = frosted_truncate_text(frosted_plain_text($category->Intro), 150);
+        }
+        if ($auto_kw) {
+            $kw = frosted_join_keywords(array($category->Name, $site_kw));
+        }
+        $canonical = (string) $category->Url;
+    } elseif ('tag' === $type && is_object($tag)) {
+        if ($auto_kw) {
+            $kw = frosted_join_keywords(array($tag->Name, $site_kw));
+        }
+        $canonical = (string) $tag->Url;
+    } elseif ('author' === $type && is_object($author)) {
+        if ($auto_desc && trim((string) $author->Intro) !== '') {
+            $desc = frosted_truncate_text(frosted_plain_text($author->Intro), 150);
+        }
+        if ($auto_kw) {
+            $kw = frosted_join_keywords(array($author->StaticName, $site_kw));
+        }
+        $canonical = (string) $author->Url;
+    } elseif ('index' === $type) {
+        // 首页：使用站点描述/关键词；分页时标题带页码，描述与关键词沿用站点设置。
+        $canonical = ($url !== '') ? $url : (string) $zbp->host;
+        if ($page > 1) {
+            $page_title = $site_name . frosted_title_sep() . (string) $zbp->title;
+        }
+    }
+
+    if ($desc === '') {
+        $desc = $site_desc;
+    }
+    if ($kw === '') {
+        $kw = frosted_join_keywords(array($site_kw));
+    }
+
+    if ($og_image === '' && function_exists('frosted_logo_url')) {
+        $og_image = frosted_logo_url();
+    }
+    if ($og_image !== '' && !preg_match('#^(https?:)?//#i', $og_image)) {
+        $og_image = rtrim((string) $zbp->host, '/') . '/' . ltrim($og_image, '/');
+    }
+
+    $html = '';
+    if (in_array($type, array('article', 'page', 'index', 'category', 'tag', 'author', 'date'), true)) {
+        if ($desc !== '') {
+            $html .= '<meta name="description" content="' . frosted_esc($desc) . '">' . "\n";
+        }
+        if ($kw !== '') {
+            $html .= '<meta name="keywords" content="' . frosted_esc($kw) . '">' . "\n";
+        }
+    }
+
+    if ('1' === frosted_opt('seo_canonical') && $canonical !== '') {
+        $html .= '<link rel="canonical" href="' . frosted_esc($canonical) . '">' . "\n";
+    }
+
+    if ('1' === frosted_opt('seo_og') && 'search' !== $type && '404' !== $type) {
+        $html .= '<meta property="og:type" content="' . frosted_esc($og_type) . '">' . "\n";
+        $html .= '<meta property="og:site_name" content="' . frosted_esc($site_name) . '">' . "\n";
+        $html .= '<meta property="og:title" content="' . frosted_esc($page_title) . '">' . "\n";
+        if ($desc !== '') {
+            $html .= '<meta property="og:description" content="' . frosted_esc($desc) . '">' . "\n";
+        }
+        if ($canonical !== '') {
+            $html .= '<meta property="og:url" content="' . frosted_esc($canonical) . '">' . "\n";
+        }
+        if ($og_image !== '') {
+            $html .= '<meta property="og:image" content="' . frosted_esc($og_image) . '">' . "\n";
+        }
+    }
+
+    return $html;
+}
+
+/**
+ * 转义输出，模板与后台共用。
+ *
+ * @param string $value 原始值
+ *
+ * @return string
+ */
+function frosted_esc($value)
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+}
+
+/**
+ * 把文章摘要/正文转成纯文本，供列表摘要兜底使用。
+ *
+ * 图片优先的正文由 Z-Blog 自动生成的 Intro 往往只剩一个 <img>，
+ * 这里去掉图片、图注、脚本和样式后再取文字，避免列表出现空摘要。
+ *
+ * @param string $html 原始 HTML
+ *
+ * @return string 纯文本
+ */
+function frosted_plain_text($html)
+{
+    $html = (string) $html;
+    $html = str_replace('<!--autointro-->', '', $html);
+    $html = preg_replace('/<figure\b[^>]*>.*?<\/figure>/is', '', $html);
+    $html = preg_replace('/<(script|style)\b[^>]*>.*?<\/\1>/is', '', $html);
+    $html = preg_replace('/<img\b[^>]*>/i', '', $html);
+    $html = preg_replace('/<\/?(p|div|br|li|h[1-6]|blockquote|tr|td|th|section|article)\b[^>]*>/i', ' ', $html);
+    $html = strip_tags($html);
+    $html = html_entity_decode($html, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $html = preg_replace('/[\s\x{00A0}]+/u', ' ', $html);
+
+    return trim((string) $html);
+}
+
+/**
+ * 生成列表摘要：优先用文章 Intro，图片优先或 Intro 为空时退回正文文字。
+ *
+ * @param object $article 文章对象
+ * @param int    $length  摘要长度（字符）
+ *
+ * @return string 已转义的纯文本
+ */
+function frosted_excerpt($article, $length = 120)
+{
+    $length = max(20, (int) $length);
+    $text = isset($article->Intro) ? frosted_plain_text($article->Intro) : '';
+
+    if ($text === '' && isset($article->Content)) {
+        $text = frosted_plain_text($article->Content);
+    }
+
+    if ($text === '') {
+        return '';
+    }
+
+    $hasMb = function_exists('mb_strlen') && function_exists('mb_substr');
+    $textLength = $hasMb ? mb_strlen($text, 'UTF-8') : strlen($text);
+
+    if ($textLength > $length) {
+        $text = $hasMb ? mb_substr($text, 0, $length, 'UTF-8') : substr($text, 0, $length);
+        $text .= '…';
+    }
+
+    return frosted_esc($text);
+}
+
+/**
+ * 取站点 Logo 的公开 URL；未设置时返回空字符串。
+ *
+ * @return string
+ */
+function frosted_logo_url()
+{
+    global $zbp;
+
+    $logo = trim((string) frosted_opt('logo'));
+    if ($logo === '') {
+        return '';
+    }
+
+    if (preg_match('#^https?://#i', $logo)) {
+        return $logo;
+    }
+
+    if (!isset($zbp)) {
+        return '';
+    }
+
+    return rtrim($zbp->host, '/') . '/' . ltrim($logo, '/');
+}
+
+/**
+ * 把上传 Logo 的相对路径解析为本地绝对路径；非本地上传目录返回空。
+ *
+ * @param string|null $logo 相对路径，默认取主题配置
+ *
+ * @return string
+ */
+function frosted_logo_path($logo = null)
+{
+    global $zbp;
+
+    if ($logo === null) {
+        $logo = frosted_opt('logo');
+    }
+
+    $logo = ltrim(trim((string) $logo), '/');
+    if ($logo === '' || strpos($logo, 'zb_users/upload/') !== 0 || !isset($zbp)) {
+        return '';
+    }
+
+    return rtrim($zbp->path, '/\\') . '/' . $logo;
+}
+
+/**
+ * 删除本地上传的 Logo 文件（外部 URL 或非 upload 目录不会删除）。
+ *
+ * @param string|null $logo 相对路径，默认取主题配置
+ *
+ * @return void
+ */
+function frosted_logo_delete($logo = null)
+{
+    $path = frosted_logo_path($logo);
+    if ($path !== '' && is_file($path)) {
+        @unlink($path);
+    }
+}
+
+/**
+ * 取作者名片自定义头像的公开 URL；未上传时返回空字符串。
+ *
+ * @return string
+ */
+function frosted_author_avatar_url()
+{
+    global $zbp;
+
+    $avatar = trim((string) frosted_opt('author_avatar'));
+    if ($avatar === '') {
+        return '';
+    }
+
+    if (preg_match('#^https?://#i', $avatar)) {
+        return $avatar;
+    }
+
+    if (!isset($zbp)) {
+        return '';
+    }
+
+    return rtrim($zbp->host, '/') . '/' . ltrim($avatar, '/');
+}
+
+/**
+ * 把上传头像的相对路径解析为本地绝对路径；非本地上传目录返回空。
+ *
+ * @param string|null $avatar 相对路径，默认取主题配置
+ *
+ * @return string
+ */
+function frosted_author_avatar_path($avatar = null)
+{
+    global $zbp;
+
+    if ($avatar === null) {
+        $avatar = frosted_opt('author_avatar');
+    }
+
+    $avatar = ltrim(trim((string) $avatar), '/');
+    if ($avatar === '' || strpos($avatar, 'zb_users/upload/') !== 0 || !isset($zbp)) {
+        return '';
+    }
+
+    return rtrim($zbp->path, '/\\') . '/' . $avatar;
+}
+
+/**
+ * 删除本地上传的作者头像文件（外部 URL 或非 upload 目录不会删除）。
+ *
+ * @param string|null $avatar 相对路径，默认取主题配置
+ *
+ * @return void
+ */
+function frosted_author_avatar_delete($avatar = null)
+{
+    $path = frosted_author_avatar_path($avatar);
+    if ($path !== '' && is_file($path)) {
+        @unlink($path);
+    }
+}
+
+/**
+ * 取自定义背景图片的公开 URL；未设置时返回空字符串。
+ *
+ * @return string
+ */
+function frosted_bg_image_url()
+{
+    global $zbp;
+
+    $bg = trim((string) frosted_opt('bg_image'));
+    if ($bg === '') {
+        return '';
+    }
+
+    if (preg_match('#^https?://#i', $bg)) {
+        return $bg;
+    }
+
+    if (!isset($zbp)) {
+        return '';
+    }
+
+    return rtrim($zbp->host, '/') . '/' . ltrim($bg, '/');
+}
+
+/**
+ * 把上传背景图片的相对路径解析为本地绝对路径；非本地上传目录返回空。
+ *
+ * @param string|null $bg 相对路径，默认取主题配置
+ *
+ * @return string
+ */
+function frosted_bg_image_path($bg = null)
+{
+    global $zbp;
+
+    if ($bg === null) {
+        $bg = frosted_opt('bg_image');
+    }
+
+    $bg = ltrim(trim((string) $bg), '/');
+    if ($bg === '' || strpos($bg, 'zb_users/upload/') !== 0 || !isset($zbp)) {
+        return '';
+    }
+
+    return rtrim($zbp->path, '/\\') . '/' . $bg;
+}
+
+/**
+ * 删除本地上传的背景图片文件（外部 URL 或非 upload 目录不会删除）。
+ *
+ * @param string|null $bg 相对路径，默认取主题配置
+ *
+ * @return void
+ */
+function frosted_bg_image_delete($bg = null)
+{
+    $path = frosted_bg_image_path($bg);
+    if ($path !== '' && is_file($path)) {
+        @unlink($path);
+    }
+}
+
+/**
+ * 取站点主人（ID 为 1 的管理员），失败时返回 null。
+ *
+ * @return Member|null
+ */
+function frosted_author()
+{
+    global $zbp;
+
+    if (!isset($zbp)) {
+        return null;
+    }
+
+    $user = $zbp->GetMemberByID(1);
+    if ($user && $user->ID > 0) {
+        return $user;
+    }
+
+    return null;
+}
+
+/**
+ * 取文本首字，用作无头像时的徽标。
+ *
+ * @param string $text 文本
+ *
+ * @return string
+ */
+function frosted_initial($text)
+{
+    $text = trim((string) $text);
+    if ($text === '') {
+        return 'F';
+    }
+
+    $char = function_exists('mb_substr') ? mb_substr($text, 0, 1, 'UTF-8') : substr($text, 0, 1);
+
+    return (strlen($char) === 1) ? strtoupper($char) : $char;
+}
+
+/**
+ * 统计文章 / 评论 / 页面数量，用于作者名片。
+ *
+ * @return array 形如 array('article' => 0, 'comment' => 0, 'page' => 0)
+ */
+function frosted_counts()
+{
+    global $zbp;
+
+    $counts = array('article' => 0, 'comment' => 0, 'page' => 0);
+    if (!isset($zbp)) {
+        return $counts;
+    }
+
+    if (function_exists('CountNormalArticleNums')) {
+        CountNormalArticleNums();
+        $counts['article'] = (int) $zbp->cache->normal_article_nums;
+    }
+
+    $queries = array(
+        'comment' => array($zbp->table['Comment'], array(array('=', 'comm_IsChecking', 0))),
+        'page'    => array($zbp->table['Post'], array(array('=', 'log_Type', 1), array('=', 'log_Status', 0))),
+    );
+
+    foreach ($queries as $key => $conf) {
+        $sql = $zbp->db->sql->Count($conf[0], array(array('COUNT', '*', 'num')), $conf[1]);
+        $rows = $zbp->db->Query($sql);
+        if (is_array($rows) && isset($rows[0]['num'])) {
+            $counts[$key] = (int) $rows[0]['num'];
+        }
+    }
+
+    return $counts;
+}
+
+/**
+ * 渲染左侧作者名片。
+ *
+ * @return string
+ */
+function frosted_author_card()
+{
+    global $zbp;
+
+    if (frosted_opt('author_show') !== '1') {
+        return '';
+    }
+
+    $user = frosted_author();
+    $name = $user ? $user->StaticName : $zbp->name;
+    $intro = ($user && trim($user->Intro) !== '') ? trim($user->Intro) : $zbp->option['ZC_BLOG_SUBNAME'];
+    $avatar = frosted_author_avatar_url();
+    if ($avatar === '' && $user) {
+        $avatar = htmlspecialchars_decode((string) $user->Avatar, ENT_QUOTES);
+    }
+    $counts = frosted_counts();
+
+    $html = '';
+    $html .= '<section class="fr-card fr-author" aria-label="作者名片">';
+    $html .= '<div class="fr-author-avatar">';
+    $html .= '<span class="fr-author-initial">' . frosted_esc(frosted_initial($name)) . '</span>';
+    if ($avatar !== '') {
+        $html .= '<img src="' . frosted_esc($avatar) . '" alt="' . frosted_esc($name) . '" loading="lazy" onerror="this.parentNode.removeChild(this)">';
+    }
+    $html .= '</div>';
+
+    $html .= '<h2 class="fr-author-name">' . frosted_esc($name) . '</h2>';
+    if ($intro !== '') {
+        $html .= '<p class="fr-author-intro">' . frosted_esc($intro) . '</p>';
+    }
+
+    $stats = array(
+        array('文章', $counts['article']),
+        array('评论', $counts['comment']),
+        array('页面', $counts['page']),
+    );
+    $html .= '<ul class="fr-author-stats">';
+    foreach ($stats as $item) {
+        $html .= '<li><strong>' . frosted_esc($item[1]) . '</strong><span>' . frosted_esc($item[0]) . '</span></li>';
+    }
+    $html .= '</ul>';
+
+    $nav = frosted_nav_items();
+    if ($nav !== '') {
+        $nav_title = isset($zbp->lang['frosted']['nav']) ? $zbp->lang['frosted']['nav'] : '导航';
+        $html .= '<nav class="fr-author-nav" aria-label="' . frosted_esc($nav_title) . '">';
+        $html .= '<ul class="fr-nav-list fr-nav-list-author">' . $nav . '</ul>';
+        $html .= '</nav>';
+    }
+
+    $html .= '</section>';
+
+    return $html;
+}
+
+/**
+ * 取系统 navbar 模块的导航条目，嵌进作者名片底部。
+ *
+ * 去掉条目上的 id 属性，避免与页头导航（移动端）在同一个页面中产生重复 ID。
+ *
+ * @return string
+ */
+function frosted_nav_items()
+{
+    global $zbp;
+
+    if (!isset($zbp->modulesbyfilename['navbar'])) {
+        return '';
+    }
+
+    $content = trim((string) $zbp->modulesbyfilename['navbar']->Content);
+    if ($content === '') {
+        return '';
+    }
+
+    return preg_replace('/\s+id=(["\'])[^"\']*\1/i', '', $content);
+}
+
+/**
+ * 侧栏模块为空时的兜底内容：最新文章。
+ *
+ * @param int $limit 条数
+ *
+ * @return string
+ */
+function frosted_latest_card($limit = 6)
+{
+    global $zbp;
+
+    if (!isset($zbp)) {
+        return '';
+    }
+
+    $articles = $zbp->GetArticleList(null, null, array('log_PostTime' => 'DESC'), (int) $limit, null, false);
+    if (!is_array($articles) || count($articles) === 0) {
+        return '';
+    }
+
+    $html = '<dl class="fr-widget fr-widget-fallback">';
+    $html .= '<dt class="fr-widget-title">最新文章</dt>';
+    $html .= '<dd class="fr-widget-body"><ul class="fr-widget-list">';
+    foreach ($articles as $article) {
+        $html .= '<li><a href="' . frosted_esc($article->Url) . '">' . frosted_esc($article->Title) . '</a></li>';
+    }
+    $html .= '</ul></dd></dl>';
+
+    return $html;
+}
+
+/**
+ * 渲染 GitHub 风格的侧栏「日历」模块：最近 53 周的文章发布热力图。
+ *
+ * 每列一周（周日起始），每行一天；格子颜色按当天文章数分级，
+ * 有文章的格子可点击进入当天归档，悬浮显示日期与篇数。
+ *
+ * @return string
+ */
+function frosted_calendar()
+{
+    global $zbp;
+
+    if (!isset($zbp)) {
+        return '';
+    }
+
+    $today = strtotime('today');
+    $dow = (int) date('w', $today);
+    $weekStart = strtotime('-' . $dow . ' days', $today);
+    $start = strtotime('-52 weeks', $weekStart);
+    $end = strtotime('+6 days', $weekStart);
+    $weeks = 53;
+
+    // 统计最近一年每天的文章数量。
+    $counts = array();
+    $sql = $zbp->db->sql->Select(
+        $zbp->table['Post'],
+        array('log_PostTime'),
+        array(
+            array('=', 'log_Type', '0'),
+            array('=', 'log_Status', '0'),
+            array('BETWEEN', 'log_PostTime', $start, $end + 86399),
+        ),
+        null,
+        null
+    );
+    $rows = $zbp->db->Query($sql);
+    if (is_array($rows)) {
+        foreach ($rows as $row) {
+            $ts = 0;
+            if (isset($row['log_PostTime'])) {
+                $ts = (int) $row['log_PostTime'];
+            } elseif (isset($row[0])) {
+                $ts = (int) $row[0];
+            }
+            if ($ts > 0) {
+                $key = date('Y-m-d', $ts);
+                $counts[$key] = isset($counts[$key]) ? $counts[$key] + 1 : 1;
+            }
+        }
+    }
+
+    // 日期归档链接规则（与系统日历模块一致，兼容伪静态）。
+    $routes = $zbp->GetPostType(0, 'routes');
+    $routeKey = 'post_' . $zbp->GetPostType(0, 'name') . '_list_date';
+    if (isset($routes[$routeKey]) && !is_null($zbp->GetRoute($routes[$routeKey]))) {
+        $urlRule = new UrlRule($zbp->GetRoute($routes[$routeKey]));
+    } else {
+        $urlRule = new UrlRule($zbp->GetPostType(0, 'list_date_urlrule'));
+    }
+
+    $total = 0;
+    $monthLabels = array();
+    $cells = '';
+
+    for ($w = 0; $w < $weeks; $w++) {
+        for ($d = 0; $d < 7; $d++) {
+            $ts = strtotime('+' . ($w * 7 + $d) . ' days', $start);
+            $date = date('Y-m-d', $ts);
+            $isFuture = ($ts > $today);
+
+            if ($isFuture) {
+                $cells .= '<span class="fr-hm-cell is-future" aria-hidden="true"></span>';
+                continue;
+            }
+
+            if ((int) date('j', $ts) === 1 && !isset($monthLabels[$w])) {
+                $monthLabels[$w] = (int) date('n', $ts) . '月';
+            }
+
+            $count = isset($counts[$date]) ? (int) $counts[$date] : 0;
+            $level = 0;
+            if ($count > 0) {
+                $total += $count;
+                if ($count === 1) {
+                    $level = 1;
+                } elseif ($count <= 3) {
+                    $level = 2;
+                } elseif ($count <= 6) {
+                    $level = 3;
+                } else {
+                    $level = 4;
+                }
+            }
+
+            $label = $date . (($count > 0) ? '，发布 ' . $count . ' 篇文章' : '，没有发布文章');
+
+            if ($count > 0) {
+                $vdate = new ZbpDate($ts);
+                $urlRule->RulesObject = $vdate;
+                $urlRule->Rules['{%date%}'] = date($zbp->option['ZC_DATETIME_WITHDAY_RULE'], $ts);
+                $urlRule->Rules['{%year%}'] = date('Y', $ts);
+                $urlRule->Rules['{%month%}'] = date('n', $ts);
+                $urlRule->Rules['{%day%}'] = date('j', $ts);
+                $url = $urlRule->Make();
+                $cells .= '<a class="fr-hm-cell is-l' . $level . '" href="' . frosted_esc($url) . '" data-date="' . $date . '" data-count="' . $count . '" aria-label="' . frosted_esc($label) . '"><span class="fr-sr-only">' . (int) $count . '</span></a>';
+            } else {
+                $cells .= '<span class="fr-hm-cell is-l0" data-date="' . $date . '" data-count="0" role="gridcell" aria-label="' . frosted_esc($label) . '"></span>';
+            }
+        }
+    }
+
+    if (!empty($monthLabels)) {
+        $keys = array_keys($monthLabels);
+        if (min($keys) >= 3) {
+            $monthLabels = array(0 => (int) date('n', $start) . '月') + $monthLabels;
+        }
+        ksort($monthLabels);
+    } else {
+        $monthLabels = array(0 => (int) date('n', $start) . '月');
+    }
+
+    $monthsHtml = '';
+    foreach ($monthLabels as $col => $text) {
+        $monthsHtml .= '<span class="fr-hm-month" style="left:' . ((int) $col * 14) . 'px">' . frosted_esc($text) . '</span>';
+    }
+
+    $html = '';
+    $html .= '<div class="fr-heatmap" data-fr-heatmap>';
+    $html .= '<div class="fr-hm-head">';
+    $html .= '<span class="fr-hm-summary">过去一年发布 <strong>' . (int) $total . '</strong> 篇文章</span>';
+    $html .= '<span class="fr-hm-scrollhint" aria-hidden="true">滑动查看</span>';
+    $html .= '</div>';
+    $html .= '<div class="fr-hm-wrap">';
+    $html .= '<div class="fr-hm-weekdays" aria-hidden="true">';
+    $html .= '<span style="grid-row:2">一</span><span style="grid-row:4">三</span><span style="grid-row:6">五</span>';
+    $html .= '</div>';
+    $html .= '<div class="fr-hm-scroll" tabindex="0" aria-label="文章发布日历，可横向滚动查看">';
+    $html .= '<div class="fr-hm-inner">';
+    $html .= '<div class="fr-hm-months" aria-hidden="true">' . $monthsHtml . '</div>';
+    $html .= '<div class="fr-hm-grid" role="grid" aria-label="最近一年的文章发布情况">' . $cells . '</div>';
+    $html .= '</div>';
+    $html .= '</div>';
+    $html .= '</div>';
+    $html .= '<div class="fr-hm-foot">';
+    $html .= '<span class="fr-hm-foot-hint">点击有文章的格子查看当天归档</span>';
+    $html .= '<span class="fr-hm-legend">少<span class="fr-hm-legend-cells">';
+    $html .= '<i class="fr-hm-cell is-l0"></i><i class="fr-hm-cell is-l1"></i><i class="fr-hm-cell is-l2"></i><i class="fr-hm-cell is-l3"></i><i class="fr-hm-cell is-l4"></i>';
+    $html .= '</span>多</span>';
+    $html .= '</div>';
+    $html .= '<div class="fr-hm-tip" role="tooltip" hidden></div>';
+    $html .= '</div>';
+
+    return $html;
+}
+
+/**
+ * 页脚备案信息。
+ *
+ * @return string
+ */
+function frosted_beian()
+{
+    $beian = trim(frosted_opt('beian'));
+    if ($beian === '') {
+        return '';
+    }
+
+    $url = trim(frosted_opt('beian_url'));
+    if ($url === '') {
+        $url = 'https://beian.miit.gov.cn/';
+    }
+
+    return '<a class="fr-beian" href="' . frosted_esc($url) . '" target="_blank" rel="nofollow noopener">'
+        . frosted_esc($beian) . '</a>';
+}
+
+/**
+ * 后台左侧菜单：主题设置。
+ *
+ * @param array $leftmenus 菜单项集合（引用传递）
+ */
+function frosted_Admin_LeftMenu(&$leftmenus)
+{
+    global $zbp;
+
+    $item = MakeLeftMenu(
+        'ThemeMng',
+        '主题设置',
+        $zbp->host . 'zb_users/theme/frosted/manager.php',
+        'nav_frosted',
+        'aFrostedTheme',
+        '',
+        'icon-brush-fill'
+    );
+
+    if ($item !== '') {
+        $leftmenus['nav_frosted'] = $item;
+    }
+}
+
+/**
+ * 主题管理页的子菜单入口。
+ */
+function frosted_ThemeMng_SubMenu()
+{
+    global $zbp;
+
+    echo '<a href="' . frosted_esc($zbp->host . 'zb_users/theme/frosted/manager.php') . '">'
+        . '<i class="icon-brush-fill"></i>&nbsp;主题设置</a>';
+}
+
+/**
+ * 主题激活时注册钩子。
+ */
+function ActivePlugin_frosted()
+{
+    global $zbp;
+
+    $zbp->LoadLanguage('theme', 'frosted');
+
+    Add_Filter_Plugin('Filter_Plugin_Admin_LeftMenu', 'frosted_Admin_LeftMenu');
+    Add_Filter_Plugin('Filter_Plugin_Admin_ThemeMng_SubMenu', 'frosted_ThemeMng_SubMenu');
+}
+
+if (isset($zbp)) {
+    $zbp->LoadLanguage('theme', 'frosted');
+}
+
+
+
+
+
+
+
+
+
+
+
+
