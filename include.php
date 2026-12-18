@@ -1060,7 +1060,7 @@ function concise_beian()
 }
 
 /**
- * 页脚「Powered by」信息：显示 Z-BlogPHP 与作者站点 knmo。
+ * 页脚「Powered by」信息：显示 Z-BlogPHP、作者站点 knmo 与主题 GitHub 仓库。
  *
  * Z-BlogPHP 链接悬停时通过 title 显示完整名称与版本号。
  *
@@ -1079,6 +1079,8 @@ function concise_powered_by()
     $html = '<a href="https://www.zblogcn.com/" title="' . concise_esc($full_title) . '" target="_blank" rel="noopener noreferrer">' . concise_esc($product) . '</a>';
     $html .= '<span class="fr-footer-amp">&amp;</span>';
     $html .= '<a href="https://knmo.cn/" title="knmo.cn" target="_blank" rel="noopener noreferrer">knmo</a>';
+    $html .= '<span class="fr-footer-amp">&amp;</span>';
+    $html .= '<a href="https://github.com/zhyucn/zblog-concise-theme" title="GitHub：zblog-concise-theme" target="_blank" rel="noopener noreferrer">GitHub</a>';
 
     return $html;
 }
