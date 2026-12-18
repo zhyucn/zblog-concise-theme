@@ -8,7 +8,7 @@
  * 3. 输出前台 CSS 变量、作者名片与兜底模块 HTML。
  *
  * @package concise
- * @version 1.1
+ * @version 1.0.1
  */
 
 RegisterPlugin('Concise', 'ActivePlugin_concise');
