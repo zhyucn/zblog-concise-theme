@@ -84,7 +84,7 @@
   <nav class="fr-nav fr-nav-top" aria-label="{$lang['Concise']['main_nav']}">
     <div class="fr-shell">
       <ul class="fr-nav-list">
-        {module:navbar}
+        {php}echo concise_nav_items();{/php}
       </ul>
     </div>
   </nav>

@@ -8,7 +8,7 @@
  * 3. 输出前台 CSS 变量、作者名片与兜底模块 HTML。
  *
  * @package concise
- * @version 1.0.1
+ * @version 1.0.2
  */
 
 RegisterPlugin('Concise', 'ActivePlugin_concise');
@@ -856,7 +856,27 @@ function concise_nav_items()
         return '';
     }
 
-    return preg_replace('/\s+id=(["\'])[^"\']*\1/i', '', $content);
+    $content = preg_replace('/\s+id=(["\'])[^"\']*\1/i', '', $content);
+
+    // 删除页面后系统 navbar 模块可能残留空链接条目，过滤掉避免渲染出空白按钮。
+    $content = preg_replace_callback(
+        '#<li\b[^>]*>.*?</li>#is',
+        function ($item) {
+            if (!preg_match('#<a\b[^>]*>(.*?)</a>#is', $item[0], $anchor)) {
+                return $item[0];
+            }
+            $text = html_entity_decode(strip_tags($anchor[1]), ENT_QUOTES, 'UTF-8');
+            $text = trim(str_replace("\xc2\xa0", ' ', $text));
+            if ($text === '') {
+                return '';
+            }
+
+            return $item[0];
+        },
+        $content
+    );
+
+    return trim($content);
 }
 
 /**
