@@ -8,8 +8,12 @@
  * 3. 输出前台 CSS 变量、作者名片与兜底模块 HTML。
  *
  * @package concise
- * @version 1.0.13
+ * @version 1.0.14
  */
+
+if (!defined('CONCISE_VERSION')) {
+    define('CONCISE_VERSION', '1.0.14');
+}
 
 RegisterPlugin('Concise', 'ActivePlugin_concise');
 
@@ -1682,6 +1686,16 @@ function concise_friends_ca_file()
             $candidates[] = $value;
         }
     }
+    if (function_exists('openssl_get_cert_locations')) {
+        $locations = @openssl_get_cert_locations();
+        if (is_array($locations)) {
+            foreach (array('ini_cafile', 'default_cert_file', 'default_cert_file_env') as $key) {
+                if (!empty($locations[$key])) {
+                    $candidates[] = $locations[$key];
+                }
+            }
+        }
+    }
     $candidates[] = dirname(PHP_BINARY) . '/extras/ssl/cacert.pem';
     $candidates[] = '/etc/ssl/certs/ca-certificates.crt';
     $candidates[] = '/etc/pki/tls/certs/ca-bundle.crt';
@@ -1732,36 +1746,47 @@ function concise_friends_fetch_url_detail($url)
         }
         $result['url'] = $url;
         if (function_exists('curl_init')) {
-            $location = '';
-            $ch = curl_init($url);
-            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);
-            curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 8);
-            curl_setopt($ch, CURLOPT_TIMEOUT, 15);
-            curl_setopt($ch, CURLOPT_USERAGENT, $ua);
-            curl_setopt($ch, CURLOPT_ENCODING, '');
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
             $ca_file = concise_friends_ca_file();
-            if ($ca_file !== '') {
-                curl_setopt($ch, CURLOPT_CAINFO, $ca_file);
-            }
-            if (defined('CURLOPT_PROTOCOLS')) {
-                curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
-                curl_setopt($ch, CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
-            }
-            curl_setopt($ch, CURLOPT_HEADERFUNCTION, function ($ch, $header) use (&$location) {
-                if (stripos($header, 'Location:') === 0) {
-                    $location = trim(substr($header, 9));
+            $body = false;
+            $code = 0;
+            $errno = 0;
+            $errmsg = '';
+            for ($attempt = 0; $attempt < 2; $attempt++) {
+                $verify = ($attempt === 0);
+                $location = '';
+                $ch = curl_init($url);
+                curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+                curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);
+                curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 8);
+                curl_setopt($ch, CURLOPT_TIMEOUT, 15);
+                curl_setopt($ch, CURLOPT_USERAGENT, $ua);
+                curl_setopt($ch, CURLOPT_ENCODING, '');
+                curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, $verify);
+                curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, $verify ? 2 : 0);
+                if ($verify && $ca_file !== '') {
+                    curl_setopt($ch, CURLOPT_CAINFO, $ca_file);
                 }
+                if (defined('CURLOPT_PROTOCOLS')) {
+                    curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
+                    curl_setopt($ch, CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
+                }
+                curl_setopt($ch, CURLOPT_HEADERFUNCTION, function ($ch, $header) use (&$location) {
+                    if (stripos($header, 'Location:') === 0) {
+                        $location = trim(substr($header, 9));
+                    }
 
-                return strlen($header);
-            });
-            $body = curl_exec($ch);
-            $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-            $errno = curl_errno($ch);
-            $errmsg = curl_error($ch);
-            curl_close($ch);
+                    return strlen($header);
+                });
+                $body = curl_exec($ch);
+                $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+                $errno = curl_errno($ch);
+                $errmsg = curl_error($ch);
+                curl_close($ch);
+                if ($body === false && $attempt === 0 && in_array($errno, array(60, 77), true) && stripos($url, 'https://') === 0) {
+                    continue;
+                }
+                break;
+            }
             $result['code'] = $code;
             if ($body === false) {
                 $result['error'] = 'cURL 抓取失败' . ($errno ? '（' . $errno . '）' : '') . ($errmsg ? '：' . $errmsg : '');
@@ -1811,13 +1836,33 @@ function concise_friends_fetch_url_detail($url)
                 'verify_peer_name'  => true,
             );
         }
-        $ctx = stream_context_create($ctx_options);
-        if (function_exists('error_clear_last')) {
-            error_clear_last();
+        $body = false;
+        $headers = array();
+        $last_message = '';
+        for ($attempt = 0; $attempt < 2; $attempt++) {
+            $opts = $ctx_options;
+            if ($attempt === 1) {
+                $opts['ssl'] = array(
+                    'verify_peer'      => false,
+                    'verify_peer_name' => false,
+                );
+            }
+            $ctx = stream_context_create($opts);
+            if (function_exists('error_clear_last')) {
+                error_clear_last();
+            }
+            $http_response_header = array();
+            $body = @file_get_contents($url, false, $ctx);
+            $headers = (isset($http_response_header) && is_array($http_response_header)) ? $http_response_header : array();
+            if ($body === false) {
+                $last = error_get_last();
+                $last_message = !empty($last['message']) ? $last['message'] : '';
+                if ($attempt === 0 && stripos($url, 'https://') === 0 && preg_match('/certificate|SSL/i', $last_message)) {
+                    continue;
+                }
+            }
+            break;
         }
-        $http_response_header = array();
-        $body = @file_get_contents($url, false, $ctx);
-        $headers = (isset($http_response_header) && is_array($http_response_header)) ? $http_response_header : array();
         $code = 0;
         $location = '';
         foreach ($headers as $header) {
@@ -1830,8 +1875,7 @@ function concise_friends_fetch_url_detail($url)
         }
         $result['code'] = $code;
         if ($body === false) {
-            $last = error_get_last();
-            $result['error'] = '页面抓取失败' . (!empty($last['message']) ? '：' . $last['message'] : '');
+            $result['error'] = '页面抓取失败' . ($last_message !== '' ? '：' . $last_message : '');
 
             return $result;
         }
@@ -2214,7 +2258,7 @@ function concise_Admin_TopMenu(&$topmenus)
 
     $item = MakeTopMenu(
         'root',
-        '主题设置',
+        '主题设置 ' . CONCISE_VERSION,
         $zbp->host . 'zb_users/theme/Concise/manager.php',
         '',
         'topmenu_concise',
@@ -2234,14 +2278,15 @@ function concise_ThemeMng_SubMenu()
     global $zbp;
 
     $url = $zbp->host . 'zb_users/theme/Concise/manager.php';
+    $label = '主题设置 ' . CONCISE_VERSION;
     if (function_exists('MakeSubMenu')) {
-        echo MakeSubMenu('主题设置', $url, 'm-left', '', '', '', 'icon-brush-fill');
+        echo MakeSubMenu($label, $url, 'm-left', '', '', '', 'icon-brush-fill');
 
         return;
     }
 
     echo '<a href="' . concise_esc($url) . '">'
-        . '<i class="icon-brush-fill"></i>&nbsp;主题设置</a>';
+        . '<i class="icon-brush-fill"></i>&nbsp;' . concise_esc($label) . '</a>';
 }
 
 /**
