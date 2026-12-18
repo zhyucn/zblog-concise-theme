@@ -8,7 +8,7 @@
  * 3. 输出前台 CSS 变量、作者名片与兜底模块 HTML。
  *
  * @package concise
- * @version 1.0.5
+ * @version 1.0.6
  */
 
 RegisterPlugin('Concise', 'ActivePlugin_concise');
@@ -37,6 +37,7 @@ function concise_defaults()
         'beian_url'     => 'https://beian.miit.gov.cn/',
         'footer_text'   => '',
         'friends_data'  => '[]',
+        'friends_label' => '',
         'friends_intro' => '',
         'friends_apply_desc' => '',
         'seo_on'            => '0',
@@ -1128,6 +1129,10 @@ function concise_friends_label()
 {
     global $zbp;
 
+    $custom = trim((string) concise_opt('friends_label'));
+    if ($custom !== '') {
+        return $custom;
+    }
     if (isset($zbp->lang['Concise']['friends']) && $zbp->lang['Concise']['friends'] !== '') {
         return $zbp->lang['Concise']['friends'];
     }

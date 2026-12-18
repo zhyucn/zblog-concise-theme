@@ -319,6 +319,13 @@ if ('POST' === strtoupper($_SERVER['REQUEST_METHOD'])) {
                 } else {
                     $input = substr($input, 0, 300);
                 }
+            } elseif ('friends_label' === $key) {
+                $input = trim(strip_tags($input));
+                if (function_exists('mb_substr')) {
+                    $input = mb_substr($input, 0, 20, 'UTF-8');
+                } else {
+                    $input = substr($input, 0, 20);
+                }
             } elseif ('seo_keywords' === $key) {
                 $input = concise_join_keywords(array(trim(strip_tags($input))));
                 if (function_exists('mb_substr')) {
@@ -388,7 +395,7 @@ $fields = array(
 require ZBP_PATH . 'zb_system/admin/admin_header.php';
 require ZBP_PATH . 'zb_system/admin/admin_top.php';
 ?>
-<link rel="stylesheet" href="<?php echo concise_esc($zbp->host . 'zb_users/theme/Concise/style/admin.css?v=1.0.5'); ?>">
+<link rel="stylesheet" href="<?php echo concise_esc($zbp->host . 'zb_users/theme/Concise/style/admin.css?v=1.0.6'); ?>">
 
 <div id="divMain" class="fm-page">
 <div id="fmPage"<?php echo ('' !== $force_tab) ? ' data-initial-tab="' . concise_esc($force_tab) . '"' : ''; ?>>
@@ -426,7 +433,7 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
       $zbp->ShowHint('good', '背景图片已移除，已恢复为纯色底');
   }
   if (isset($_GET['friend_added'])) {
-      $zbp->ShowHint('good', '朋友链接已添加并显示在前台');
+      $zbp->ShowHint('good', '友情链接已添加并显示在前台');
   }
   if (isset($_GET['friend_approved'])) {
       $zbp->ShowHint('good', '友情链接申请已通过审核');
@@ -448,7 +455,7 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
           <button type="button" class="fm-tab" role="tab" id="fmTabLook" aria-selected="false" aria-controls="fmPanelLook" data-tab="look">配色与面板</button>
           <button type="button" class="fm-tab" role="tab" id="fmTabLayout" aria-selected="false" aria-controls="fmPanelLayout" data-tab="layout">布局与页脚</button>
           <button type="button" class="fm-tab" role="tab" id="fmTabSeo" aria-selected="false" aria-controls="fmPanelSeo" data-tab="seo">SEO 设置</button>
-          <button type="button" class="fm-tab" role="tab" id="fmTabFriends" aria-selected="false" aria-controls="fmPanelFriends" data-tab="friends">朋友<?php echo count($friends_pending) > 0 ? '（' . count($friends_pending) . '）' : ''; ?></button>
+          <button type="button" class="fm-tab" role="tab" id="fmTabFriends" aria-selected="false" aria-controls="fmPanelFriends" data-tab="friends">友情链接<?php echo count($friends_pending) > 0 ? '（' . count($friends_pending) . '）' : ''; ?></button>
         </div>
 
         <div class="fm-panel is-active" id="fmPanelAssets" role="tabpanel" aria-labelledby="fmTabAssets" data-panel="assets">
@@ -730,8 +737,12 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
         <div class="fm-panel" id="fmPanelFriends" role="tabpanel" aria-labelledby="fmTabFriends" data-panel="friends">
         <section class="fm-card">
           <h2>页面文字</h2>
-          <p class="fm-sub">自定义前台「朋友」页面的介绍文字，留空则使用默认文案；支持换行，仅保存纯文本。</p>
+          <p class="fm-sub">自定义前台页面显示的名称、介绍文字和申请说明，留空则使用默认文案；文字支持换行，仅保存纯文本。</p>
           <div class="fm-friend-form">
+            <div class="fm-friend-field">
+              <label for="fmFriendsLabel">前台名称</label>
+              <input class="fm-text" type="text" id="fmFriendsLabel" name="friends_label" maxlength="20" value="<?php echo concise_esc($val['friends_label']); ?>" placeholder="朋友">
+            </div>
             <div class="fm-friend-field fm-friend-field-full">
               <label for="fmFriendsIntro">页面介绍</label>
               <textarea class="fm-text" id="fmFriendsIntro" name="friends_intro" rows="2" placeholder="<?php echo concise_esc(concise_friends_intro()); ?>"><?php echo concise_esc($val['friends_intro']); ?></textarea>
@@ -745,8 +756,8 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
         </section>
 
         <section class="fm-card">
-          <h2>添加朋友</h2>
-          <p class="fm-sub">站长可直接添加已审核通过的友情链接，保存后立即显示在前台「朋友」页面。网站地址和头像地址均支持 http:// 或 https:// 链接。</p>
+          <h2>添加友情链接</h2>
+          <p class="fm-sub">站长可直接添加已审核通过的友情链接，保存后立即显示在前台页面。网站地址和头像地址均支持 http:// 或 https:// 链接。</p>
           <div class="fm-friend-form">
             <div class="fm-friend-field">
               <label for="fmFriendName">网站名称<span class="fm-req">*</span></label>
@@ -765,12 +776,12 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
               <input class="fm-text" type="text" id="fmFriendAvatar" name="friend_avatar" maxlength="500" placeholder="https://example.com/avatar.png（选填）">
             </div>
           </div>
-          <p><button type="submit" class="fm-btn fm-btn-primary" onclick="document.getElementById('fmDo').value='friend_add';document.getElementById('fmFriendId').value='';return true;">添加朋友</button></p>
+          <p><button type="submit" class="fm-btn fm-btn-primary" onclick="document.getElementById('fmDo').value='friend_add';document.getElementById('fmFriendId').value='';return true;">添加友情链接</button></p>
         </section>
 
         <section class="fm-card">
           <h2>待审核申请<?php echo count($friends_pending) > 0 ? '（' . count($friends_pending) . '）' : ''; ?></h2>
-          <p class="fm-sub">访客在前台「朋友」页面提交的申请会出现在这里，审核通过后才会公开显示。</p>
+          <p class="fm-sub">访客在前台页面提交的申请会出现在这里，审核通过后才会公开显示。</p>
           <?php if (count($friends_pending) === 0) { ?>
           <p class="fm-friend-empty">暂无待审核申请。</p>
           <?php } else { ?>
@@ -800,10 +811,10 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
         </section>
 
         <section class="fm-card">
-          <h2>已收录的朋友<?php echo count($friends_approved) > 0 ? '（' . count($friends_approved) . '）' : ''; ?></h2>
-          <p class="fm-sub">以下友情链接正在前台「朋友」页面显示；删除后会立即从前台移除。</p>
+          <h2>已收录的友情链接<?php echo count($friends_approved) > 0 ? '（' . count($friends_approved) . '）' : ''; ?></h2>
+          <p class="fm-sub">以下友情链接正在前台显示；删除后会立即从前台移除。</p>
           <?php if (count($friends_approved) === 0) { ?>
-          <p class="fm-friend-empty">还没有已收录的朋友。</p>
+          <p class="fm-friend-empty">还没有已收录的友情链接。</p>
           <?php } else { ?>
           <ul class="fm-friend-list">
             <?php foreach ($friends_approved as $friend) { ?>
