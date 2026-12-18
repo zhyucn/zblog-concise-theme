@@ -8,7 +8,7 @@
  * 3. 输出前台 CSS 变量、作者名片与兜底模块 HTML。
  *
  * @package concise
- * @version 1.0.9
+ * @version 1.0.10
  */
 
 RegisterPlugin('Concise', 'ActivePlugin_concise');
@@ -1917,8 +1917,8 @@ function concise_ViewAuto_Begin($original_url, $url)
     global $zbp;
 
     $path = trim((string) $url, '/');
-    $is_friends = (isset($_GET['friends']) && !is_array($_GET['friends']) && (string) $_GET['friends'] === '1')
-        || 'friends' === $path || 'links' === $path;
+    $is_friends = ('links' === $path);
+
     if (!$is_friends) {
         return;
     }
