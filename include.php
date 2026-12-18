@@ -8,11 +8,11 @@
  * 3. 输出前台 CSS 变量、作者名片与兜底模块 HTML。
  *
  * @package concise
- * @version 1.0.14
+ * @version 1.0.15
  */
 
 if (!defined('CONCISE_VERSION')) {
-    define('CONCISE_VERSION', '1.0.14');
+    define('CONCISE_VERSION', '1.0.15');
 }
 
 RegisterPlugin('Concise', 'ActivePlugin_concise');
@@ -2258,7 +2258,7 @@ function concise_Admin_TopMenu(&$topmenus)
 
     $item = MakeTopMenu(
         'root',
-        '主题设置 ' . CONCISE_VERSION,
+        '主题设置',
         $zbp->host . 'zb_users/theme/Concise/manager.php',
         '',
         'topmenu_concise',
@@ -2278,15 +2278,14 @@ function concise_ThemeMng_SubMenu()
     global $zbp;
 
     $url = $zbp->host . 'zb_users/theme/Concise/manager.php';
-    $label = '主题设置 ' . CONCISE_VERSION;
     if (function_exists('MakeSubMenu')) {
-        echo MakeSubMenu($label, $url, 'm-left', '', '', '', 'icon-brush-fill');
+        echo MakeSubMenu('主题设置', $url, 'm-left', '', '', '', 'icon-brush-fill');
 
         return;
     }
 
     echo '<a href="' . concise_esc($url) . '">'
-        . '<i class="icon-brush-fill"></i>&nbsp;' . concise_esc($label) . '</a>';
+        . '<i class="icon-brush-fill"></i>&nbsp;主题设置</a>';
 }
 
 /**

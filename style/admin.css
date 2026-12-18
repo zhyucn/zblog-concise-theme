@@ -2,6 +2,7 @@
 #fmPage { --fm-line: #e5e9ee; --fm-muted: #6c7885; max-width: 1180px; font-size: 13px; }
 #fmPage .fm-head { margin: 0 0 18px; }
 #fmPage .fm-head h1 { margin: 0 0 6px; font-size: 19px; color: #1b2733; }
+#fmPage .fm-head h1 .fm-version { display: inline-block; margin-left: 5px; padding: 1px 6px; border-radius: 999px; background: rgba(36,68,94,.09); color: #46647a; font-size: 11px; font-weight: 600; line-height: 1.5; vertical-align: middle; letter-spacing: .2px; }
 #fmPage .fm-head p { margin: 0; color: var(--fm-muted); line-height: 1.8; }
 #fmPage .fm-grid { display: grid; grid-template-columns: minmax(0, 1fr) 348px; gap: 20px; align-items: start; }
 #fmPage .fm-card { background: #fff; border: 1px solid var(--fm-line); border-radius: 14px; padding: 20px 22px 22px; margin-bottom: 18px; }

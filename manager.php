@@ -417,12 +417,12 @@ $fields = array(
 require ZBP_PATH . 'zb_system/admin/admin_header.php';
 require ZBP_PATH . 'zb_system/admin/admin_top.php';
 ?>
-<link rel="stylesheet" href="<?php echo concise_esc($zbp->host . 'zb_users/theme/Concise/style/admin.css?v=1.0.14'); ?>">
+<link rel="stylesheet" href="<?php echo concise_esc($zbp->host . 'zb_users/theme/Concise/style/admin.css?v=1.0.15'); ?>">
 
 <div id="divMain" class="fm-page">
 <div id="fmPage"<?php echo ('' !== $force_tab) ? ' data-initial-tab="' . concise_esc($force_tab) . '"' : ''; ?> data-friend-check-due="<?php echo $friends_check_due ? '1' : '0'; ?>">
   <div class="fm-head">
-    <h1>Concise 主题设置</h1>
+    <h1>Concise 主题设置 <span class="fm-version">V<?php echo concise_esc(CONCISE_VERSION); ?></span></h1>
     <p>设置项已按类别整理为标签页，右侧为实时预览；保存后全站生效。恢复默认只重置配色与面板参数，Logo、作者头像、背景图片、SEO 设置、备案信息与页脚说明会保留。</p>
   </div>
 
