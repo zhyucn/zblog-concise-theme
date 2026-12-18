@@ -1803,14 +1803,36 @@ textarea.fr-input {
 }
 
 .fr-friend {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  position: relative;
   min-width: 0;
-  padding: 14px;
   border: 1px solid var(--fr-hair);
   border-radius: var(--fr-radius-sm);
   background: rgba(255, 255, 255, 0.45);
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.fr-friend:hover {
+  border-color: var(--fr-accent-line);
+  background: rgba(255, 255, 255, 0.72);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px -22px rgba(23, 34, 43, 0.5);
+}
+
+.fr-friend-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  padding: 14px;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--fr-radius-sm);
+}
+
+.fr-friend-link:focus-visible {
+  outline: 2px solid var(--fr-accent);
+  outline-offset: 2px;
 }
 
 .fr-friend-avatar {
@@ -1825,7 +1847,6 @@ textarea.fr-input {
   border-radius: 50%;
   background: var(--fr-accent);
   color: #fff;
-  text-decoration: none;
 }
 
 .fr-friend-initial {
@@ -1836,7 +1857,8 @@ textarea.fr-input {
 
 .fr-friend-avatar img {
   position: absolute;
-  inset: 0;
+  left: 0;
+  top: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -1845,30 +1867,31 @@ textarea.fr-input {
 
 .fr-friend-info {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .fr-friend-name {
-  margin: 0 0 4px;
+  display: block;
+  margin: 0;
   font-size: 14px;
   font-weight: 700;
   line-height: 1.4;
-}
-
-.fr-friend-name a {
   color: var(--fr-text);
-  text-decoration: none;
+  transition: color 0.2s ease;
 }
 
-.fr-friend-name a:hover {
+.fr-friend:hover .fr-friend-name {
   color: var(--fr-accent);
 }
 
 .fr-friend-desc {
+  display: -webkit-box;
   margin: 0;
   font-size: 12px;
   line-height: 1.7;
   color: var(--fr-muted);
-  display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;

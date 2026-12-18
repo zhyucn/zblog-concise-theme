@@ -3,7 +3,7 @@
 <section class="fr-card fr-pagehead">
   <p class="fr-pagehead-kicker">{$lang['Concise']['friends']}</p>
   <h1 class="fr-pagehead-title">{$lang['Concise']['friends']}</h1>
-  <p class="fr-pagehead-sub">{$lang['Concise']['friends_intro']}</p>
+  <p class="fr-pagehead-sub">{php}echo nl2br(concise_esc(concise_friends_intro()), false);{/php}</p>
 </section>
 
 <section class="fr-card fr-friends">
@@ -13,7 +13,7 @@
 
 <section class="fr-card fr-friends" id="apply">
   <h2 class="fr-friends-title">{$lang['Concise']['friends_apply']}</h2>
-  <p class="fr-friends-sub">{$lang['Concise']['friends_apply_desc']}</p>
+  <p class="fr-friends-sub">{php}echo nl2br(concise_esc(concise_friends_apply_desc()), false);{/php}</p>
   {php}echo concise_friends_form_html();{/php}
 </section>
 {template:footer}

@@ -310,6 +310,15 @@ if ('POST' === strtoupper($_SERVER['REQUEST_METHOD'])) {
                 } else {
                     $input = substr($input, 0, 8);
                 }
+            } elseif ('friends_intro' === $key || 'friends_apply_desc' === $key) {
+                $input = trim(strip_tags($raw));
+                $input = preg_replace("/\r\n?/", "\n", $input);
+                $input = preg_replace("/\n{3,}/", "\n\n", $input);
+                if (function_exists('mb_substr')) {
+                    $input = mb_substr($input, 0, 300, 'UTF-8');
+                } else {
+                    $input = substr($input, 0, 300);
+                }
             } elseif ('seo_keywords' === $key) {
                 $input = concise_join_keywords(array(trim(strip_tags($input))));
                 if (function_exists('mb_substr')) {
@@ -379,7 +388,7 @@ $fields = array(
 require ZBP_PATH . 'zb_system/admin/admin_header.php';
 require ZBP_PATH . 'zb_system/admin/admin_top.php';
 ?>
-<link rel="stylesheet" href="<?php echo concise_esc($zbp->host . 'zb_users/theme/Concise/style/admin.css?v=1.0.4'); ?>">
+<link rel="stylesheet" href="<?php echo concise_esc($zbp->host . 'zb_users/theme/Concise/style/admin.css?v=1.0.5'); ?>">
 
 <div id="divMain" class="fm-page">
 <div id="fmPage"<?php echo ('' !== $force_tab) ? ' data-initial-tab="' . concise_esc($force_tab) . '"' : ''; ?>>
@@ -719,6 +728,22 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
         </div>
 
         <div class="fm-panel" id="fmPanelFriends" role="tabpanel" aria-labelledby="fmTabFriends" data-panel="friends">
+        <section class="fm-card">
+          <h2>页面文字</h2>
+          <p class="fm-sub">自定义前台「朋友」页面的介绍文字，留空则使用默认文案；支持换行，仅保存纯文本。</p>
+          <div class="fm-friend-form">
+            <div class="fm-friend-field fm-friend-field-full">
+              <label for="fmFriendsIntro">页面介绍</label>
+              <textarea class="fm-text" id="fmFriendsIntro" name="friends_intro" rows="2" placeholder="<?php echo concise_esc(concise_friends_intro()); ?>"><?php echo concise_esc($val['friends_intro']); ?></textarea>
+            </div>
+            <div class="fm-friend-field fm-friend-field-full">
+              <label for="fmFriendsApplyDesc">申请说明</label>
+              <textarea class="fm-text" id="fmFriendsApplyDesc" name="friends_apply_desc" rows="2" placeholder="<?php echo concise_esc(concise_friends_apply_desc()); ?>"><?php echo concise_esc($val['friends_apply_desc']); ?></textarea>
+            </div>
+          </div>
+          <p><button type="submit" class="fm-btn fm-btn-primary" onclick="document.getElementById('fmDo').value='save';document.getElementById('fmFriendId').value='';return true;">保存页面文字</button></p>
+        </section>
+
         <section class="fm-card">
           <h2>添加朋友</h2>
           <p class="fm-sub">站长可直接添加已审核通过的友情链接，保存后立即显示在前台「朋友」页面。网站地址和头像地址均支持 http:// 或 https:// 链接。</p>

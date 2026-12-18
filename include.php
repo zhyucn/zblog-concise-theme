@@ -8,7 +8,7 @@
  * 3. 输出前台 CSS 变量、作者名片与兜底模块 HTML。
  *
  * @package concise
- * @version 1.0.4
+ * @version 1.0.5
  */
 
 RegisterPlugin('Concise', 'ActivePlugin_concise');
@@ -37,6 +37,8 @@ function concise_defaults()
         'beian_url'     => 'https://beian.miit.gov.cn/',
         'footer_text'   => '',
         'friends_data'  => '[]',
+        'friends_intro' => '',
+        'friends_apply_desc' => '',
         'seo_on'            => '0',
         'seo_title_sep'     => ' - ',
         'seo_keywords'      => '',
@@ -1134,6 +1136,46 @@ function concise_friends_label()
 }
 
 /**
+ * 「朋友」页面顶部介绍文字，后台可自定义，留空使用默认文案。
+ *
+ * @return string
+ */
+function concise_friends_intro()
+{
+    global $zbp;
+
+    $custom = trim((string) concise_opt('friends_intro'));
+    if ($custom !== '') {
+        return $custom;
+    }
+    if (isset($zbp->lang['Concise']['friends_intro'])) {
+        return (string) $zbp->lang['Concise']['friends_intro'];
+    }
+
+    return '这里收录了我的朋友们，欢迎申请交换友情链接。';
+}
+
+/**
+ * 「朋友」页面申请区说明文字，后台可自定义，留空使用默认文案。
+ *
+ * @return string
+ */
+function concise_friends_apply_desc()
+{
+    global $zbp;
+
+    $custom = trim((string) concise_opt('friends_apply_desc'));
+    if ($custom !== '') {
+        return $custom;
+    }
+    if (isset($zbp->lang['Concise']['friends_apply_desc'])) {
+        return (string) $zbp->lang['Concise']['friends_apply_desc'];
+    }
+
+    return '填写你的网站信息提交申请，站长审核通过后会显示在这里。';
+}
+
+/**
  * 「朋友」页面地址。
  *
  * @return string
@@ -1450,18 +1492,20 @@ function concise_friends_list_html()
         $url = concise_esc($item['url']);
         $name = concise_esc($item['name']);
         $html .= '<li class="fr-friend">';
-        $html .= '<a class="fr-friend-avatar" href="' . $url . '" target="_blank" rel="noopener nofollow">';
+        $html .= '<a class="fr-friend-link" href="' . $url . '" target="_blank" rel="noopener nofollow">';
+        $html .= '<span class="fr-friend-avatar">';
         $html .= '<span class="fr-friend-initial" aria-hidden="true">' . concise_esc(concise_initial($item['name'])) . '</span>';
         if ($item['avatar'] !== '') {
             $html .= '<img src="' . concise_esc($item['avatar']) . '" alt="" loading="lazy" data-fr-hide-on-error="1">';
         }
-        $html .= '</a>';
-        $html .= '<div class="fr-friend-info">';
-        $html .= '<h3 class="fr-friend-name"><a href="' . $url . '" target="_blank" rel="noopener nofollow">' . $name . '</a></h3>';
+        $html .= '</span>';
+        $html .= '<span class="fr-friend-info">';
+        $html .= '<strong class="fr-friend-name">' . $name . '</strong>';
         if ($item['desc'] !== '') {
-            $html .= '<p class="fr-friend-desc">' . concise_esc($item['desc']) . '</p>';
+            $html .= '<span class="fr-friend-desc">' . concise_esc($item['desc']) . '</span>';
         }
-        $html .= '</div>';
+        $html .= '</span>';
+        $html .= '</a>';
         $html .= '</li>';
     }
     $html .= '</ul>';
