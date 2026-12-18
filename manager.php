@@ -417,7 +417,7 @@ $fields = array(
 require ZBP_PATH . 'zb_system/admin/admin_header.php';
 require ZBP_PATH . 'zb_system/admin/admin_top.php';
 ?>
-<link rel="stylesheet" href="<?php echo concise_esc($zbp->host . 'zb_users/theme/Concise/style/admin.css?v=1.0.12'); ?>">
+<link rel="stylesheet" href="<?php echo concise_esc($zbp->host . 'zb_users/theme/Concise/style/admin.css?v=1.0.13'); ?>">
 
 <div id="divMain" class="fm-page">
 <div id="fmPage"<?php echo ('' !== $force_tab) ? ' data-initial-tab="' . concise_esc($force_tab) . '"' : ''; ?> data-friend-check-due="<?php echo $friends_check_due ? '1' : '0'; ?>">
@@ -912,6 +912,7 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
                 <span class="fm-friend-check-line">
                   <span class="fm-friend-status<?php echo $check_class; ?>" data-friend-status title="<?php echo concise_esc($friend['check_url']); ?>"><?php echo concise_esc($check_label); ?></span>
                   <span class="fm-friend-time" data-friend-checktime><?php echo ($friend['check_time'] > 0) ? ('检测于 ' . date('Y-m-d H:i', $friend['check_time'])) : '尚未检测'; ?></span>
+                  <span class="fm-friend-time" data-friend-checkmsg><?php echo concise_esc($friend['check_message']); ?></span>
                 </span>
               </div>
               <div class="fm-friend-actions">
@@ -1294,6 +1295,10 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
     var tm = item.querySelector('[data-friend-checktime]');
     if (tm && data.time_text) {
       tm.textContent = '检测于 ' + data.time_text;
+    }
+    var cm = item.querySelector('[data-friend-checkmsg]');
+    if (cm) {
+      cm.textContent = data.check_message || '';
     }
   }
 

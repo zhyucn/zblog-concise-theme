@@ -8,7 +8,7 @@
  * 3. 输出前台 CSS 变量、作者名片与兜底模块 HTML。
  *
  * @package concise
- * @version 1.0.12
+ * @version 1.0.13
  */
 
 RegisterPlugin('Concise', 'ActivePlugin_concise');
@@ -1319,6 +1319,7 @@ function concise_friends_load()
             'check_status' => (isset($item['check_status']) && in_array($item['check_status'], array('ok', 'missing', 'error'), true)) ? $item['check_status'] : '',
             'check_time' => isset($item['check_time']) ? (int) $item['check_time'] : 0,
             'check_url' => concise_friends_clean_url(isset($item['check_url']) ? $item['check_url'] : ''),
+            'check_message' => concise_friends_text(isset($item['check_message']) ? $item['check_message'] : '', 200),
         );
     }
 
@@ -1454,6 +1455,7 @@ function concise_friends_add($fields, $status = 'pending')
         'check_status' => '',
         'check_time' => 0,
         'check_url' => '',
+        'check_message' => '',
     );
     concise_friends_save($items);
 
@@ -1602,6 +1604,23 @@ function concise_friends_url_is_public($url)
     }
     $ips = @gethostbynamel($host);
     if (!is_array($ips) || count($ips) === 0) {
+        $ips = array();
+        if (function_exists('dns_get_record')) {
+            $flags = (defined('DNS_A') ? DNS_A : 1) | (defined('DNS_AAAA') ? DNS_AAAA : 32);
+            $records = @dns_get_record($host, $flags);
+            if (is_array($records)) {
+                foreach ($records as $record) {
+                    if (!empty($record['ip'])) {
+                        $ips[] = $record['ip'];
+                    }
+                    if (!empty($record['ipv6'])) {
+                        $ips[] = $record['ipv6'];
+                    }
+                }
+            }
+        }
+    }
+    if (!is_array($ips) || count($ips) === 0) {
         return false;
     }
     foreach ($ips as $ip) {
@@ -1664,6 +1683,12 @@ function concise_friends_ca_file()
         }
     }
     $candidates[] = dirname(PHP_BINARY) . '/extras/ssl/cacert.pem';
+    $candidates[] = '/etc/ssl/certs/ca-certificates.crt';
+    $candidates[] = '/etc/pki/tls/certs/ca-bundle.crt';
+    $candidates[] = '/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem';
+    $candidates[] = '/etc/ssl/cert.pem';
+    $candidates[] = '/usr/local/ssl/cert.pem';
+    $candidates[] = '/usr/local/share/certs/ca-root-nss.crt';
     $candidates[] = 'C:/Program Files/Git/mingw64/ssl/certs/ca-bundle.crt';
     $candidates[] = 'C:/Program Files/Git/mingw64/etc/ssl/certs/ca-bundle.crt';
     $candidates[] = 'C:/Program Files/Git/usr/ssl/certs/ca-bundle.crt';
@@ -1674,7 +1699,7 @@ function concise_friends_ca_file()
         $candidates[] = $local . '/Programs/MinGit/usr/ssl/certs/ca-bundle.crt';
     }
     foreach ($candidates as $file) {
-        if ($file && is_file($file) && is_readable($file)) {
+        if ($file && @is_file($file) && @is_readable($file)) {
             return $file;
         }
     }
@@ -1683,31 +1708,37 @@ function concise_friends_ca_file()
 }
 
 /**
- * 抓取公网页面内容，最多跟随 3 次重定向。
+ * 抓取公网页面内容并返回详细结果，最多跟随 3 次重定向。
  *
  * @param string $url URL
  *
- * @return string 失败返回空字符串
+ * @return array
  */
-function concise_friends_fetch_url($url)
+function concise_friends_fetch_url_detail($url)
 {
+    $result = array('ok' => false, 'body' => '', 'error' => '', 'code' => 0, 'url' => '');
     $url = concise_friends_clean_url($url);
     if ($url === '') {
-        return '';
-    }
+        $result['error'] = '网址格式不正确';
 
+        return $result;
+    }
+    $ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
     for ($hop = 0; $hop <= 3; $hop++) {
         if (!concise_friends_url_is_public($url)) {
-            return '';
+            $result['error'] = ($hop === 0) ? '目标地址不是公网地址或域名解析失败' : '重定向后地址不是公网地址';
+
+            return $result;
         }
+        $result['url'] = $url;
         if (function_exists('curl_init')) {
             $location = '';
             $ch = curl_init($url);
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
             curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);
-            curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 5);
-            curl_setopt($ch, CURLOPT_TIMEOUT, 8);
-            curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0 (compatible; ConciseFriendVerify/1.0)');
+            curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 8);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 15);
+            curl_setopt($ch, CURLOPT_USERAGENT, $ua);
             curl_setopt($ch, CURLOPT_ENCODING, '');
             curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
             curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
@@ -1728,30 +1759,48 @@ function concise_friends_fetch_url($url)
             });
             $body = curl_exec($ch);
             $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+            $errno = curl_errno($ch);
+            $errmsg = curl_error($ch);
             curl_close($ch);
+            $result['code'] = $code;
             if ($body === false) {
-                return '';
+                $result['error'] = 'cURL 抓取失败' . ($errno ? '（' . $errno . '）' : '') . ($errmsg ? '：' . $errmsg : '');
+
+                return $result;
             }
             if (in_array($code, array(301, 302, 303, 307, 308), true) && $location !== '') {
                 $url = concise_friends_resolve_url($url, $location);
                 if ($url === '') {
-                    return '';
+                    $result['error'] = '重定向地址无法解析';
+
+                    return $result;
                 }
                 continue;
             }
             if ($code < 200 || $code >= 300) {
-                return '';
+                $result['error'] = '目标页面返回 HTTP ' . $code;
+
+                return $result;
             }
             if (strlen($body) > 1048576) {
                 $body = substr($body, 0, 1048576);
             }
+            $result['ok'] = true;
+            $result['body'] = (string) $body;
 
-            return (string) $body;
+            return $result;
+        }
+        if (!ini_get('allow_url_fopen')) {
+            $result['error'] = '服务器未启用 cURL，且 allow_url_fopen 已关闭';
+
+            return $result;
         }
         $http_options = array(
-            'timeout'         => 8,
+            'timeout'         => 15,
             'follow_location' => 0,
-            'user_agent'      => 'Mozilla/5.0 (compatible; ConciseFriendVerify/1.0)',
+            'ignore_errors'   => true,
+            'user_agent'      => $ua,
+            'header'          => "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8\r\nAccept-Language: zh-CN,zh;q=0.9\r\nConnection: close\r\n",
         );
         $ctx_options = array('http' => $http_options);
         $ca_file = concise_friends_ca_file();
@@ -1763,34 +1812,70 @@ function concise_friends_fetch_url($url)
             );
         }
         $ctx = stream_context_create($ctx_options);
-        $body = @file_get_contents($url, false, $ctx);
-        if ($body === false) {
-            return '';
+        if (function_exists('error_clear_last')) {
+            error_clear_last();
         }
+        $http_response_header = array();
+        $body = @file_get_contents($url, false, $ctx);
+        $headers = (isset($http_response_header) && is_array($http_response_header)) ? $http_response_header : array();
         $code = 0;
-        if (isset($http_response_header[0]) && preg_match('#\s(\d{3})\s#', $http_response_header[0], $m)) {
-            $code = (int) $m[1];
+        $location = '';
+        foreach ($headers as $header) {
+            if (preg_match('#^HTTP/\S+\s+(\d{3})#i', $header, $m)) {
+                $code = (int) $m[1];
+            }
+            if (stripos($header, 'Location:') === 0) {
+                $location = trim(substr($header, 9));
+            }
+        }
+        $result['code'] = $code;
+        if ($body === false) {
+            $last = error_get_last();
+            $result['error'] = '页面抓取失败' . (!empty($last['message']) ? '：' . $last['message'] : '');
+
+            return $result;
+        }
+        if (in_array($code, array(301, 302, 303, 307, 308), true) && $location !== '') {
+            $url = concise_friends_resolve_url($url, $location);
+            if ($url === '') {
+                $result['error'] = '重定向地址无法解析';
+
+                return $result;
+            }
+            continue;
         }
         if ($code < 200 || $code >= 300) {
-            return '';
+            $result['error'] = '目标页面返回 HTTP ' . ($code ?: '未知状态');
+
+            return $result;
         }
         if (strlen($body) > 1048576) {
             $body = substr($body, 0, 1048576);
         }
+        $result['ok'] = true;
+        $result['body'] = (string) $body;
 
-        return (string) $body;
+        return $result;
     }
+    $result['error'] = '重定向次数超过 3 次';
 
-    return '';
+    return $result;
 }
 
 /**
- * 抓取对方填写的友链页面，验证其中是否包含本站链接。
+ * 抓取公网页面内容，最多跟随 3 次重定向。
  *
- * @param string $backlink_url 对方友链页面地址
+ * @param string $url URL
  *
- * @return bool
+ * @return string 失败返回空字符串
  */
+function concise_friends_fetch_url($url)
+{
+    $res = concise_friends_fetch_url_detail($url);
+
+    return $res['ok'] ? $res['body'] : '';
+}
+
 function concise_friends_verify_backlink($backlink_url)
 {
     $url = concise_friends_clean_url($backlink_url);
@@ -1852,26 +1937,36 @@ function concise_friends_check_item($id)
         }
         $target = concise_friends_check_target($item);
         $status = 'error';
-        if ($target !== '') {
-            $html = concise_friends_fetch_url($target);
-            if ($html !== '') {
-                $status = concise_friends_html_has_backlink($html) ? 'ok' : 'missing';
+        $check_message = '';
+        if ($target === '') {
+            $check_message = '未填写检测地址';
+        } else {
+            $detail = concise_friends_fetch_url_detail($target);
+            if (!$detail['ok']) {
+                $check_message = $detail['error'];
+            } elseif (concise_friends_html_has_backlink($detail['body'])) {
+                $status = 'ok';
+            } else {
+                $status = 'missing';
+                $check_message = '页面可访问，但未检测到本站域名';
             }
         }
         $now = time();
         $items[$key]['check_status'] = $status;
         $items[$key]['check_time'] = $now;
         $items[$key]['check_url'] = $target;
+        $items[$key]['check_message'] = $check_message;
         concise_friends_save($items);
 
         return array(
-            'ok'         => true,
-            'id'         => $id,
-            'status'     => $status,
-            'checked_at' => $now,
-            'time_text'  => date('Y-m-d H:i', $now),
-            'url'        => $target,
-            'message'    => '',
+            'ok'            => true,
+            'id'            => $id,
+            'status'        => $status,
+            'checked_at'    => $now,
+            'time_text'     => date('Y-m-d H:i', $now),
+            'url'           => $target,
+            'check_message' => $check_message,
+            'message'       => '',
         );
     }
 
