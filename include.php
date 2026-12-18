@@ -8,7 +8,7 @@
  * 3. 输出前台 CSS 变量、作者名片与兜底模块 HTML。
  *
  * @package concise
- * @version 1.0.6
+ * @version 1.0.7
  */
 
 RegisterPlugin('Concise', 'ActivePlugin_concise');
@@ -37,6 +37,8 @@ function concise_defaults()
         'beian_url'     => 'https://beian.miit.gov.cn/',
         'footer_text'   => '',
         'friends_data'  => '[]',
+        'friends_enabled' => '1',
+        'friends_auto_approve' => '0',
         'friends_label' => '',
         'friends_intro' => '',
         'friends_apply_desc' => '',
@@ -858,6 +860,9 @@ function concise_nav_items()
     if ($content !== '') {
         $content = preg_replace('/\s+id=(["\'])[^"\']*\1/i', '', $content);
 
+        // 移除模块中已有的友情链接条目，统一由主题在末尾追加，保证它永远是最后一个。
+        $content = preg_replace('#<li\b[^>]*>(?:(?!</li>).)*friends=1(?:(?!</li>).)*</li>#is', '', $content);
+
         // 删除页面后系统 navbar 模块可能残留空链接条目，过滤掉避免渲染出空白按钮。
         $content = preg_replace_callback(
             '#<li\b[^>]*>.*?</li>#is',
@@ -878,8 +883,8 @@ function concise_nav_items()
         $content = trim($content);
     }
 
-    // 在导航末尾（留言本等已有条目之后）追加「朋友」友情链接入口。
-    if (strpos($content, 'friends=1') === false) {
+    // 在导航末尾（留言本等已有条目之后）追加友情链接入口，保证它永远是最后一项。
+    if (concise_friends_enabled()) {
         $content .= '<li class="navbar-item"><a href="' . concise_esc(concise_friends_url()) . '">' . concise_esc(concise_friends_label()) . '</a></li>';
     }
 
@@ -1140,6 +1145,21 @@ function concise_friends_label()
     return '朋友';
 }
 
+function concise_friends_enabled()
+{
+    return '1' === concise_opt('friends_enabled');
+}
+
+/**
+ * 是否开启友情链接自动审核。
+ *
+ * @return bool
+ */
+function concise_friends_auto_approve()
+{
+    return '1' === concise_opt('friends_auto_approve');
+}
+
 /**
  * 「朋友」页面顶部介绍文字，后台可自定义，留空使用默认文案。
  *
@@ -1281,6 +1301,7 @@ function concise_friends_load()
             'url'    => $url,
             'desc'   => concise_friends_text(isset($item['desc']) ? $item['desc'] : '', 200),
             'avatar' => concise_friends_clean_url(isset($item['avatar']) ? $item['avatar'] : ''),
+            'backlink' => concise_friends_clean_url(isset($item['backlink']) ? $item['backlink'] : ''),
             'status' => (isset($item['status']) && 'approved' === $item['status']) ? 'approved' : 'pending',
             'time'   => isset($item['time']) ? (int) $item['time'] : 0,
         );
@@ -1309,7 +1330,7 @@ function concise_friends_save($items)
 /**
  * 校验新提交的友情链接。
  *
- * @param array  $input 字段：name / url / desc / avatar
+ * @param array  $input 字段：name / url / desc / avatar / backlink
  * @param string $error 错误信息
  *
  * @return array|false
@@ -1322,6 +1343,7 @@ function concise_friends_validate($input, &$error)
     $desc = concise_friends_text(isset($input['desc']) ? $input['desc'] : '', 200);
     $url_raw = isset($input['url']) ? trim(strip_tags((string) $input['url'])) : '';
     $avatar_raw = isset($input['avatar']) ? trim(strip_tags((string) $input['avatar'])) : '';
+    $backlink_raw = isset($input['backlink']) ? trim(strip_tags((string) $input['backlink'])) : '';
 
     if ($name === '') {
         $error = '请填写网站名称。';
@@ -1351,11 +1373,22 @@ function concise_friends_validate($input, &$error)
         }
     }
 
+    $backlink = '';
+    if ($backlink_raw !== '') {
+        $backlink = concise_friends_clean_url($backlink_raw);
+        if ($backlink === '') {
+            $error = '友链页面地址格式不正确，请填写 http:// 或 https:// 开头的完整地址。';
+
+            return false;
+        }
+    }
+
     return array(
-        'name'   => $name,
-        'url'    => $url,
-        'desc'   => $desc,
-        'avatar' => $avatar,
+        'name'     => $name,
+        'url'      => $url,
+        'desc'     => $desc,
+        'avatar'   => $avatar,
+        'backlink' => $backlink,
     );
 }
 
@@ -1400,6 +1433,7 @@ function concise_friends_add($fields, $status = 'pending')
         'url'    => $fields['url'],
         'desc'   => isset($fields['desc']) ? $fields['desc'] : '',
         'avatar' => isset($fields['avatar']) ? $fields['avatar'] : '',
+        'backlink' => isset($fields['backlink']) ? $fields['backlink'] : '',
         'status' => ('approved' === $status) ? 'approved' : 'pending',
         'time'   => time(),
     );
@@ -1458,6 +1492,298 @@ function concise_friends_delete($id)
     }
 
     return $changed;
+}
+
+/**
+ * 获取本站可用于友链自动验证的主机名（含 www 变体）。
+ *
+ * @return array
+ */
+function concise_friends_site_hosts()
+{
+    global $zbp;
+
+    $host = parse_url((string) $zbp->host, PHP_URL_HOST);
+    if (!$host && isset($_SERVER['HTTP_HOST'])) {
+        $host = (string) $_SERVER['HTTP_HOST'];
+    }
+    $host = strtolower(trim($host));
+    if ($host === '') {
+        return array();
+    }
+    $hosts = array($host);
+    if (!filter_var($host, FILTER_VALIDATE_IP)) {
+        if (strpos($host, 'www.') === 0) {
+            $hosts[] = substr($host, 4);
+        } else {
+            $hosts[] = 'www.' . $host;
+        }
+    }
+
+    return array_values(array_unique($hosts));
+}
+
+/**
+ * 判断页面 HTML 中是否出现本站链接主机名。
+ *
+ * @param string     $html  页面 HTML
+ * @param array|null $hosts 主机名列表，默认本站
+ *
+ * @return bool
+ */
+function concise_friends_html_has_backlink($html, $hosts = null)
+{
+    $html = (string) $html;
+    if ($html === '') {
+        return false;
+    }
+    if ($hosts === null) {
+        $hosts = concise_friends_site_hosts();
+    }
+    foreach ($hosts as $host) {
+        $host = strtolower(trim((string) $host));
+        if ($host !== '' && stripos($html, $host) !== false) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/**
+ * 判断 IP 是否为公网地址。
+ *
+ * @param string $ip IP
+ *
+ * @return bool
+ */
+function concise_friends_ip_is_public($ip)
+{
+    return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
+}
+
+/**
+ * 判断目标 URL 是否指向公网主机，避免抓取内网地址。
+ *
+ * @param string $url URL
+ *
+ * @return bool
+ */
+function concise_friends_url_is_public($url)
+{
+    $host = parse_url((string) $url, PHP_URL_HOST);
+    if (!$host) {
+        return false;
+    }
+    $host = strtolower(trim($host, '[]'));
+    if ($host === '' || 'localhost' === $host || substr($host, -10) === '.localhost') {
+        return false;
+    }
+    if (filter_var($host, FILTER_VALIDATE_IP)) {
+        return concise_friends_ip_is_public($host);
+    }
+    $ips = @gethostbynamel($host);
+    if (!is_array($ips) || count($ips) === 0) {
+        return false;
+    }
+    foreach ($ips as $ip) {
+        if (!concise_friends_ip_is_public($ip)) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+/**
+ * 解析重定向地址。
+ *
+ * @param string $base     当前地址
+ * @param string $location Location 头
+ *
+ * @return string
+ */
+function concise_friends_resolve_url($base, $location)
+{
+    $location = trim((string) $location);
+    if ($location === '') {
+        return '';
+    }
+    if (preg_match('#^https?://#i', $location)) {
+        return $location;
+    }
+    $parts = parse_url($base);
+    if (!$parts || empty($parts['host'])) {
+        return '';
+    }
+    $scheme = isset($parts['scheme']) ? $parts['scheme'] : 'https';
+    $host = $parts['host'];
+    $port = isset($parts['port']) ? ':' . $parts['port'] : '';
+    if (strpos($location, '//') === 0) {
+        return $scheme . ':' . $location;
+    }
+    if (strpos($location, '/') === 0) {
+        return $scheme . '://' . $host . $port . $location;
+    }
+    $path = isset($parts['path']) ? $parts['path'] : '/';
+    $dir = preg_replace('#/[^/]*$#', '/', $path);
+
+    return $scheme . '://' . $host . $port . $dir . $location;
+}
+
+/**
+ * 查找可用的 CA 证书文件，供 HTTPS 抓取验证使用。
+ *
+ * @return string
+ */
+function concise_friends_ca_file()
+{
+    $candidates = array();
+    foreach (array('curl.cainfo', 'openssl.cafile') as $key) {
+        $value = ini_get($key);
+        if ($value) {
+            $candidates[] = $value;
+        }
+    }
+    $candidates[] = dirname(PHP_BINARY) . '/extras/ssl/cacert.pem';
+    $candidates[] = 'C:/Program Files/Git/mingw64/ssl/certs/ca-bundle.crt';
+    $candidates[] = 'C:/Program Files/Git/mingw64/etc/ssl/certs/ca-bundle.crt';
+    $candidates[] = 'C:/Program Files/Git/usr/ssl/certs/ca-bundle.crt';
+    $local = getenv('LOCALAPPDATA');
+    if ($local) {
+        $candidates[] = $local . '/Programs/MinGit/ucrt64/etc/ssl/certs/ca-bundle.crt';
+        $candidates[] = $local . '/Programs/MinGit/mingw64/etc/ssl/certs/ca-bundle.crt';
+        $candidates[] = $local . '/Programs/MinGit/usr/ssl/certs/ca-bundle.crt';
+    }
+    foreach ($candidates as $file) {
+        if ($file && is_file($file) && is_readable($file)) {
+            return $file;
+        }
+    }
+
+    return '';
+}
+
+/**
+ * 抓取公网页面内容，最多跟随 3 次重定向。
+ *
+ * @param string $url URL
+ *
+ * @return string 失败返回空字符串
+ */
+function concise_friends_fetch_url($url)
+{
+    $url = concise_friends_clean_url($url);
+    if ($url === '') {
+        return '';
+    }
+
+    for ($hop = 0; $hop <= 3; $hop++) {
+        if (!concise_friends_url_is_public($url)) {
+            return '';
+        }
+        if (function_exists('curl_init')) {
+            $location = '';
+            $ch = curl_init($url);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);
+            curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 5);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 8);
+            curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0 (compatible; ConciseFriendVerify/1.0)');
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
+            $ca_file = concise_friends_ca_file();
+            if ($ca_file !== '') {
+                curl_setopt($ch, CURLOPT_CAINFO, $ca_file);
+            }
+            if (defined('CURLOPT_PROTOCOLS')) {
+                curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
+                curl_setopt($ch, CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
+            }
+            curl_setopt($ch, CURLOPT_HEADERFUNCTION, function ($ch, $header) use (&$location) {
+                if (stripos($header, 'Location:') === 0) {
+                    $location = trim(substr($header, 9));
+                }
+
+                return strlen($header);
+            });
+            $body = curl_exec($ch);
+            $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+            curl_close($ch);
+            if ($body === false) {
+                return '';
+            }
+            if (in_array($code, array(301, 302, 303, 307, 308), true) && $location !== '') {
+                $url = concise_friends_resolve_url($url, $location);
+                if ($url === '') {
+                    return '';
+                }
+                continue;
+            }
+            if ($code < 200 || $code >= 300) {
+                return '';
+            }
+            if (strlen($body) > 1048576) {
+                $body = substr($body, 0, 1048576);
+            }
+
+            return (string) $body;
+        }
+        $http_options = array(
+            'timeout'         => 8,
+            'follow_location' => 0,
+            'user_agent'      => 'Mozilla/5.0 (compatible; ConciseFriendVerify/1.0)',
+        );
+        $ctx_options = array('http' => $http_options);
+        $ca_file = concise_friends_ca_file();
+        if ($ca_file !== '') {
+            $ctx_options['ssl'] = array(
+                'cafile'            => $ca_file,
+                'verify_peer'       => true,
+                'verify_peer_name'  => true,
+            );
+        }
+        $ctx = stream_context_create($ctx_options);
+        $body = @file_get_contents($url, false, $ctx);
+        if ($body === false) {
+            return '';
+        }
+        $code = 0;
+        if (isset($http_response_header[0]) && preg_match('#\s(\d{3})\s#', $http_response_header[0], $m)) {
+            $code = (int) $m[1];
+        }
+        if ($code < 200 || $code >= 300) {
+            return '';
+        }
+        if (strlen($body) > 1048576) {
+            $body = substr($body, 0, 1048576);
+        }
+
+        return (string) $body;
+    }
+
+    return '';
+}
+
+/**
+ * 抓取对方填写的友链页面，验证其中是否包含本站链接。
+ *
+ * @param string $backlink_url 对方友链页面地址
+ *
+ * @return bool
+ */
+function concise_friends_verify_backlink($backlink_url)
+{
+    $url = concise_friends_clean_url($backlink_url);
+    if ($url === '') {
+        return false;
+    }
+    $html = concise_friends_fetch_url($url);
+    if ($html === '') {
+        return false;
+    }
+
+    return concise_friends_html_has_backlink($html);
 }
 
 /**
@@ -1534,7 +1860,10 @@ function concise_friends_form_html()
     $notice_type = isset($state['notice_type']) ? (string) $state['notice_type'] : '';
     $form = isset($state['form']) && is_array($state['form'])
         ? $state['form']
-        : array('name' => '', 'url' => '', 'desc' => '', 'avatar' => '');
+        : array('name' => '', 'url' => '', 'desc' => '', 'avatar' => '', 'backlink' => '');
+    if (!isset($form['backlink'])) {
+        $form['backlink'] = '';
+    }
 
     $html = '';
     if ($notice !== '') {
@@ -1560,8 +1889,15 @@ function concise_friends_form_html()
     $html .= '<div class="fr-form-row"><label for="frFriendAvatar">头像地址</label>';
     $html .= '<input class="fr-input" type="text" id="frFriendAvatar" name="friend_avatar" value="' . concise_esc($form['avatar']) . '" maxlength="500" inputmode="url" placeholder="https://example.com/avatar.png（选填）"></div>';
 
+    $html .= '<div class="fr-form-row"><label for="frFriendBacklink">已添加本站链接的页面</label>';
+    $html .= '<input class="fr-input" type="text" id="frFriendBacklink" name="friend_backlink" value="' . concise_esc($form['backlink']) . '" maxlength="300" inputmode="url" placeholder="https://example.com/links（选填）">';
+    $html .= '<p class="fr-form-hint">填写你网站上展示本站友链的页面地址，开启自动审核时会自动抓取验证，验证通过即直接显示。</p></div>';
+
     $html .= '<div class="fr-form-actions"><button type="submit" class="fr-btn fr-btn-primary">提交申请</button>';
-    $html .= '<p class="fr-form-note">提交后需站长审核通过，才会显示在朋友列表中。</p></div>';
+    $note = concise_friends_auto_approve()
+        ? '已开启自动审核：验证通过后自动显示；未通过验证则等待站长人工审核。'
+        : '提交后需站长审核通过，才会显示在列表中。';
+    $html .= '<p class="fr-form-note">' . concise_esc($note) . '</p></div>';
     $html .= '</form>';
 
     return $html;
@@ -1585,11 +1921,15 @@ function concise_ViewAuto_Begin($original_url, $url)
     if (!$is_friends) {
         return;
     }
+    if (!concise_friends_enabled()) {
+        header('Location: ' . (isset($zbp->host) ? $zbp->host : '/'));
+        exit;
+    }
 
     $state = array(
         'notice'      => '',
         'notice_type' => '',
-        'form'        => array('name' => '', 'url' => '', 'desc' => '', 'avatar' => ''),
+        'form'        => array('name' => '', 'url' => '', 'desc' => '', 'avatar' => '', 'backlink' => ''),
     );
 
     if ('POST' === strtoupper($_SERVER['REQUEST_METHOD'])) {
@@ -1605,10 +1945,11 @@ function concise_ViewAuto_Begin($original_url, $url)
                 return concise_friends_text($_POST[$key], $max);
             };
             $state['form'] = array(
-                'name'   => $read('friend_name', 60),
-                'url'    => $read('friend_url', 300),
-                'desc'   => $read('friend_desc', 200),
-                'avatar' => $read('friend_avatar', 500),
+                'name'     => $read('friend_name', 60),
+                'url'      => $read('friend_url', 300),
+                'desc'     => $read('friend_desc', 200),
+                'avatar'   => $read('friend_avatar', 500),
+                'backlink' => $read('friend_backlink', 300),
             );
             $token = (isset($_POST['csrfToken']) && !is_array($_POST['csrfToken']))
                 ? (string) $_POST['csrfToken']
@@ -1634,7 +1975,17 @@ function concise_ViewAuto_Begin($original_url, $url)
                     $state['notice'] = '该网站已经申请或已收录，请勿重复提交。';
                     $state['notice_type'] = 'error';
                 } else {
-                    concise_friends_add($fields, 'pending');
+                    $status = 'pending';
+                    if (concise_friends_auto_approve() && $fields['backlink'] !== '' && concise_friends_verify_backlink($fields['backlink'])) {
+                        $status = 'approved';
+                    }
+                    concise_friends_add($fields, $status);
+                    if ('approved' === $status) {
+                        concise_friends_redirect('sent=1&auto=1');
+                    }
+                    if (concise_friends_auto_approve()) {
+                        concise_friends_redirect('sent=1&auto=0');
+                    }
                     concise_friends_redirect('sent=1');
                 }
             }
@@ -1642,7 +1993,13 @@ function concise_ViewAuto_Begin($original_url, $url)
     }
 
     if (isset($_GET['sent']) && $state['notice'] === '') {
-        $state['notice'] = '申请已提交，站长审核通过后会显示在这里。';
+        if (isset($_GET['auto']) && '1' === (string) $_GET['auto']) {
+            $state['notice'] = '申请已提交并自动审核通过，已显示在列表中。';
+        } elseif (isset($_GET['auto']) && '0' === (string) $_GET['auto']) {
+            $state['notice'] = '申请已提交，暂未检测到本站友链，已转入人工审核，站长审核通过后会显示在这里。';
+        } else {
+            $state['notice'] = '申请已提交，站长审核通过后会显示在这里。';
+        }
         $state['notice_type'] = 'ok';
     }
 

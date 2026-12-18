@@ -164,7 +164,7 @@ if ('POST' === strtoupper($_SERVER['REQUEST_METHOD'])) {
 
     if ('reset' === $do) {
         // 恢复默认只重置配色与面板参数，保留 Logo、作者头像、背景图片、SEO 设置、备案信息与页脚说明。
-        $keep = array('logo', 'brand_mode', 'author_avatar', 'bg_image', 'beian', 'beian_url', 'footer_text', 'friends_data', 'seo_on', 'seo_title_sep', 'seo_keywords', 'seo_description', 'seo_auto_desc', 'seo_auto_keywords', 'seo_canonical', 'seo_og');
+        $keep = array('logo', 'brand_mode', 'author_avatar', 'bg_image', 'beian', 'beian_url', 'footer_text', 'friends_data', 'friends_enabled', 'friends_auto_approve', 'friends_label', 'friends_intro', 'friends_apply_desc', 'seo_on', 'seo_title_sep', 'seo_keywords', 'seo_description', 'seo_auto_desc', 'seo_auto_keywords', 'seo_canonical', 'seo_og');
         foreach ($defaults as $key => $value) {
             if (in_array($key, $keep, true)) {
                 continue;
@@ -296,6 +296,7 @@ if ('POST' === strtoupper($_SERVER['REQUEST_METHOD'])) {
             } elseif ('card_radius' === $key) {
                 $input = (string) max(8, min(32, (int) $input));
             } elseif ('author_show' === $key || 'rain_show' === $key || 'calendar_github' === $key
+                || 'friends_enabled' === $key || 'friends_auto_approve' === $key
                 || 'seo_on' === $key || 'seo_auto_desc' === $key || 'seo_auto_keywords' === $key
                 || 'seo_canonical' === $key || 'seo_og' === $key) {
                 $input = ('1' === $input) ? '1' : '0';
@@ -395,7 +396,7 @@ $fields = array(
 require ZBP_PATH . 'zb_system/admin/admin_header.php';
 require ZBP_PATH . 'zb_system/admin/admin_top.php';
 ?>
-<link rel="stylesheet" href="<?php echo concise_esc($zbp->host . 'zb_users/theme/Concise/style/admin.css?v=1.0.6'); ?>">
+<link rel="stylesheet" href="<?php echo concise_esc($zbp->host . 'zb_users/theme/Concise/style/admin.css?v=1.0.7'); ?>">
 
 <div id="divMain" class="fm-page">
 <div id="fmPage"<?php echo ('' !== $force_tab) ? ' data-initial-tab="' . concise_esc($force_tab) . '"' : ''; ?>>
@@ -736,6 +737,29 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
 
         <div class="fm-panel" id="fmPanelFriends" role="tabpanel" aria-labelledby="fmTabFriends" data-panel="friends">
         <section class="fm-card">
+          <h2>功能开关</h2>
+          <p class="fm-sub">控制前台友情链接入口与自动审核；关闭启用开关后前台入口和页面会隐藏，已有数据仍会保留。</p>
+          <div class="fm-row">
+            <div class="fm-label"><b>启用友情链接</b><span>关闭后前台导航不显示入口，访问友情链接页面会跳回首页</span></div>
+            <label class="fm-switch">
+              <input type="hidden" name="friends_enabled" value="0">
+              <input type="checkbox" name="friends_enabled" value="1" id="in_friends_enabled"<?php echo ('1' === $val['friends_enabled']) ? ' checked' : ''; ?>>
+              <i></i>
+            </label>
+            <span class="fm-hint" id="fmFriendsEnabledTxt"><?php echo ('1' === $val['friends_enabled']) ? '已启用' : '已关闭'; ?></span>
+          </div>
+          <div class="fm-row">
+            <div class="fm-label"><b>自动审核</b><span>访客填写已添加本站友链的页面后，系统自动抓取验证，页面包含本站链接即自动通过审核；验证失败则进入待审核</span></div>
+            <label class="fm-switch">
+              <input type="hidden" name="friends_auto_approve" value="0">
+              <input type="checkbox" name="friends_auto_approve" value="1" id="in_friends_auto_approve"<?php echo ('1' === $val['friends_auto_approve']) ? ' checked' : ''; ?>>
+              <i></i>
+            </label>
+            <span class="fm-hint" id="fmFriendsAutoApproveTxt"><?php echo ('1' === $val['friends_auto_approve']) ? '已开启' : '已关闭'; ?></span>
+          </div>
+        </section>
+
+        <section class="fm-card">
           <h2>页面文字</h2>
           <p class="fm-sub">自定义前台页面显示的名称、介绍文字和申请说明，留空则使用默认文案；文字支持换行，仅保存纯文本。</p>
           <div class="fm-friend-form">
@@ -798,6 +822,7 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
                 <b><a href="<?php echo htmlspecialchars($friend['url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo concise_esc($friend['name']); ?></a></b>
                 <span class="fm-friend-url"><?php echo concise_esc($friend['url']); ?></span>
                 <?php if ('' !== $friend['desc']) { ?><span class="fm-friend-desc"><?php echo concise_esc($friend['desc']); ?></span><?php } ?>
+                <?php if (!empty($friend['backlink'])) { ?><span class="fm-friend-url">友链页面：<?php echo concise_esc($friend['backlink']); ?></span><?php } ?>
                 <?php if ($friend['time'] > 0) { ?><span class="fm-friend-time">提交于 <?php echo date('Y-m-d H:i', $friend['time']); ?></span><?php } ?>
               </div>
               <div class="fm-friend-actions">
@@ -1003,6 +1028,8 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
       });
     }
   }
+  bindSwitchText('in_friends_enabled', 'fmFriendsEnabledTxt', '已启用', '已关闭');
+  bindSwitchText('in_friends_auto_approve', 'fmFriendsAutoApproveTxt', '已开启', '已关闭');
   bindSwitchText('in_seo_on', 'fmSeoOnTxt', '已启用', '已关闭');
   bindSwitchText('in_calendar_github', 'fmCalendarGithubTxt', '已开启', '已关闭');
   bindSwitchText('in_seo_auto_desc', 'fmSeoAutoDescTxt', '已开启', '已关闭');

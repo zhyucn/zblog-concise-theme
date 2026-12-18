@@ -1945,6 +1945,13 @@ textarea.fr-input {
   justify-content: flex-start;
 }
 
+.fr-friends-form .fr-form-hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: rgba(47, 62, 70, 0.5);
+}
+
 /* ------------------------------------------------------------------
    12. 页脚与回到顶部
    ------------------------------------------------------------------ */
