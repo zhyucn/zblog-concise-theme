@@ -9,12 +9,12 @@
 <meta name="renderer" content="webkit">
 <title>{if $title}{$name}{php}echo concise_esc(concise_title_sep());{/php}{$title}{else}{$name}{/if}</title>
 {php}echo concise_seo_head();{/php}
-<link rel="stylesheet" href="{$host}zb_users/theme/{$theme}/style/{$style}.css?{$themeinfo['modified']}">
+<link rel="stylesheet" href="{$host}zb_users/theme/{$theme}/style/{$style}.css?v={$themeinfo['version']}">
 {php}echo concise_theme_css();{/php}
 <script src="{$host}zb_system/script/jquery-latest.min.js?v={$version}"></script>
 <script src="{$host}zb_system/script/zblogphp.js?v={$version}"></script>
 <script src="{$host}zb_system/script/c_html_js_add.php?{if isset($html_js_hash)}hash={$html_js_hash}&{/if}v={$version}"></script>
-<script src="{$host}zb_users/theme/{$theme}/script/custom.js?{$themeinfo['modified']}" defer></script>
+<script src="{$host}zb_users/theme/{$theme}/script/custom.js?v={$themeinfo['version']}" defer></script>
 {$header}
 {if $type=='index'&&$page=='1'}
 <link rel="alternate" type="application/rss+xml" href="{$feedurl}" title="{$name}">

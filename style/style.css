@@ -1775,6 +1775,10 @@ textarea.fr-input {
 }
 
 /* 朋友 / 友情链接 */
+.fr-friends {
+  padding: clamp(20px, 2.2vw, 28px) clamp(22px, 2.6vw, 34px);
+}
+
 .fr-friends-title {
   margin: 0 0 6px;
   font-size: 16px;
