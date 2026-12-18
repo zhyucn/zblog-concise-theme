@@ -32,6 +32,7 @@ function concise_defaults()
         'bg_image'      => '',
         'rain_show'     => '0',
         'logo'          => '',
+        'logo_title_show' => '1',
         'beian'         => '',
         'beian_url'     => 'https://beian.miit.gov.cn/',
         'footer_text'   => '',

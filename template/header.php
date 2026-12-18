@@ -38,10 +38,16 @@
           echo '<span class="fr-brand-badge" aria-hidden="true">' . concise_esc(concise_initial($GLOBALS['zbp']->name)) . '</span>';
       }
       {/php}
+      {if '1' === concise_opt('logo_title_show')}
       {if $type=='index' || $type=='category' || $type=='tag' || $type=='author' || $type=='date'}
       <h1 class="fr-brand-text"><span class="fr-brand-name">{$name}</span></h1>
       {else}
       <span class="fr-brand-text"><strong class="fr-brand-name">{$name}</strong></span>
+      {/if}
+      {else}
+      {if $type=='index' || $type=='category' || $type=='tag' || $type=='author' || $type=='date'}
+      <h1 class="fr-sr-only">{$name}</h1>
+      {/if}
       {/if}
     </a>
 

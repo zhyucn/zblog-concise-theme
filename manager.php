@@ -163,7 +163,7 @@ if ('POST' === strtoupper($_SERVER['REQUEST_METHOD'])) {
 
     if ('reset' === $do) {
         // 恢复默认只重置配色与面板参数，保留 Logo、作者头像、背景图片、SEO 设置、备案信息与页脚说明。
-        $keep = array('logo', 'author_avatar', 'bg_image', 'beian', 'beian_url', 'footer_text', 'seo_on', 'seo_title_sep', 'seo_keywords', 'seo_description', 'seo_auto_desc', 'seo_auto_keywords', 'seo_canonical', 'seo_og');
+        $keep = array('logo', 'logo_title_show', 'author_avatar', 'bg_image', 'beian', 'beian_url', 'footer_text', 'seo_on', 'seo_title_sep', 'seo_keywords', 'seo_description', 'seo_auto_desc', 'seo_auto_keywords', 'seo_canonical', 'seo_og');
         foreach ($defaults as $key => $value) {
             if (in_array($key, $keep, true)) {
                 continue;
@@ -260,6 +260,7 @@ if ('POST' === strtoupper($_SERVER['REQUEST_METHOD'])) {
             } elseif ('card_radius' === $key) {
                 $input = (string) max(8, min(32, (int) $input));
             } elseif ('author_show' === $key || 'rain_show' === $key || 'calendar_github' === $key
+                || 'logo_title_show' === $key
                 || 'seo_on' === $key || 'seo_auto_desc' === $key || 'seo_auto_keywords' === $key
                 || 'seo_canonical' === $key || 'seo_og' === $key) {
                 $input = ('1' === $input) ? '1' : '0';
@@ -376,13 +377,13 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
     <div class="fm-grid">
       <div>
         <div class="fm-tabbar" role="tablist" aria-label="设置分类">
-          <button type="button" class="fm-tab is-active" role="tab" id="fmTabLook" aria-selected="true" aria-controls="fmPanelLook" data-tab="look">配色与面板</button>
-          <button type="button" class="fm-tab" role="tab" id="fmTabAssets" aria-selected="false" aria-controls="fmPanelAssets" data-tab="assets">Logo 与背景</button>
+          <button type="button" class="fm-tab is-active" role="tab" id="fmTabAssets" aria-selected="true" aria-controls="fmPanelAssets" data-tab="assets">Logo 与背景</button>
+          <button type="button" class="fm-tab" role="tab" id="fmTabLook" aria-selected="false" aria-controls="fmPanelLook" data-tab="look">配色与面板</button>
           <button type="button" class="fm-tab" role="tab" id="fmTabLayout" aria-selected="false" aria-controls="fmPanelLayout" data-tab="layout">布局与页脚</button>
           <button type="button" class="fm-tab" role="tab" id="fmTabSeo" aria-selected="false" aria-controls="fmPanelSeo" data-tab="seo">SEO 设置</button>
         </div>
 
-        <div class="fm-panel" id="fmPanelAssets" role="tabpanel" aria-labelledby="fmTabAssets" data-panel="assets">
+        <div class="fm-panel is-active" id="fmPanelAssets" role="tabpanel" aria-labelledby="fmTabAssets" data-panel="assets">
         <section class="fm-card">
           <h2>站点 Logo</h2>
           <p class="fm-sub">显示在页头站点名左侧。推荐 280 × 100 px 的 PNG / WebP 透明图，2 MB 以内；其他比例会等比缩放，不裁切、不拉伸。</p>
@@ -405,6 +406,15 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
               </div>
               <p class="fm-hint" id="fmLogoName">PNG / JPG / WebP / GIF，≤ 2 MB；上传后立即生效。</p>
             </div>
+          </div>
+          <div class="fm-row fm-row-logo-title">
+            <div class="fm-label"><b>显示 Logo 旁标题</b><span>页头 Logo 右侧的站点标题；已有 Logo 图片时可关闭，只显示 Logo</span></div>
+            <label class="fm-switch">
+              <input type="hidden" name="logo_title_show" value="0">
+              <input type="checkbox" name="logo_title_show" value="1" id="in_logo_title_show"<?php echo ('1' === $val['logo_title_show']) ? ' checked' : ''; ?>>
+              <i></i>
+            </label>
+            <span class="fm-hint" id="fmLogoTxt"><?php echo ('1' === $val['logo_title_show']) ? '已显示' : '已隐藏'; ?></span>
           </div>
         </section>
 
@@ -469,7 +479,7 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
         </section>
         </div>
 
-        <div class="fm-panel is-active" id="fmPanelLook" role="tabpanel" aria-labelledby="fmTabLook" data-panel="look">
+        <div class="fm-panel" id="fmPanelLook" role="tabpanel" aria-labelledby="fmTabLook" data-panel="look">
         <section class="fm-card">
           <h2>配色与面板</h2>
           <p class="fm-sub">统一管理默认配色、主题颜色与透明面板参数；颜色会写入 CSS 变量，深浅底与标签底色由主色自动派生。</p>
@@ -813,12 +823,23 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
       });
     }
   }
+  bindSwitchText('in_logo_title_show', 'fmLogoTxt', '已显示', '已隐藏');
   bindSwitchText('in_seo_on', 'fmSeoOnTxt', '已启用', '已关闭');
   bindSwitchText('in_calendar_github', 'fmCalendarGithubTxt', '已开启', '已关闭');
   bindSwitchText('in_seo_auto_desc', 'fmSeoAutoDescTxt', '已开启', '已关闭');
   bindSwitchText('in_seo_auto_keywords', 'fmSeoAutoKeywordsTxt', '已开启', '已关闭');
   bindSwitchText('in_seo_canonical', 'fmSeoCanonicalTxt', '已开启', '已关闭');
   bindSwitchText('in_seo_og', 'fmSeoOgTxt', '已开启', '已关闭');
+
+  var logoTitleSwitch = document.getElementById('in_logo_title_show');
+  var pvTitle = document.querySelector('.fm-pv-title');
+  if (logoTitleSwitch && pvTitle) {
+    var syncPvTitle = function () {
+      pvTitle.style.display = logoTitleSwitch.checked ? '' : 'none';
+    };
+    logoTitleSwitch.addEventListener('change', syncPvTitle);
+    syncPvTitle();
+  }
 
   var logoFile = document.getElementById('fmLogoFile');
   var logoName = document.getElementById('fmLogoName');
@@ -895,7 +916,7 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
     return;
   }
 
-  var STORAGE_KEY = 'concise_theme_tab';
+  var STORAGE_KEY = 'concise_theme_tab_v2';
 
   function activate(name, persist) {
     var matched = false;
@@ -953,7 +974,7 @@ require ZBP_PATH . 'zb_system/admin/admin_top.php';
     } catch (e) {}
   }
   if (!initial || !activate(initial, false)) {
-    activate('look', false);
+    activate('assets', false);
   }
 })();
 
