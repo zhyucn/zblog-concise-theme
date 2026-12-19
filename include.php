@@ -8,11 +8,11 @@
  * 3. 输出前台 CSS 变量、作者名片与兜底模块 HTML。
  *
  * @package concise
- * @version 1.0.16
+ * @version 1.0.17
  */
 
 if (!defined('CONCISE_VERSION')) {
-    define('CONCISE_VERSION', '1.0.16');
+    define('CONCISE_VERSION', '1.0.17');
 }
 
 RegisterPlugin('Concise', 'ActivePlugin_concise');
@@ -1262,7 +1262,10 @@ function concise_friends_text($value, $max)
 function concise_friends_clean_url($url)
 {
     $url = trim(strip_tags((string) $url));
-    if ($url === '') {
+    if ($url === '' || strlen($url) > 500) {
+        return '';
+    }
+    if (preg_match('/[\x00-\x20\x7f<>"\'\\\\]/', $url)) {
         return '';
     }
     if (strpos($url, '//') === 0) {
@@ -1276,9 +1279,59 @@ function concise_friends_clean_url($url)
     if (filter_var($url, FILTER_VALIDATE_URL) === false) {
         return '';
     }
-    $host = parse_url($url, PHP_URL_HOST);
-    if (!$host) {
+    $parts = parse_url($url);
+    if (!is_array($parts) || empty($parts['host'])) {
         return '';
+    }
+    if (isset($parts['user']) || isset($parts['pass'])) {
+        return '';
+    }
+    $scheme = isset($parts['scheme']) ? strtolower((string) $parts['scheme']) : '';
+    if ($scheme !== 'http' && $scheme !== 'https') {
+        return '';
+    }
+    if (isset($parts['port'])) {
+        $port = (int) $parts['port'];
+        if ($port < 1 || $port > 65535) {
+            return '';
+        }
+    }
+    $host = strtolower(trim((string) $parts['host'], '[]'));
+    $host = rtrim($host, '.');
+    if ($host === '') {
+        return '';
+    }
+    $is_ip4 = filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false;
+    $is_ip6 = filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false;
+    if ($is_ip4 || $is_ip6) {
+        if (function_exists('concise_friends_ip_is_public') && !concise_friends_ip_is_public($host)) {
+            return '';
+        }
+    } else {
+        if (strlen($host) > 253 || strpos($host, '.') === false) {
+            return '';
+        }
+        $labels = explode('.', $host);
+        if (count($labels) < 2) {
+            return '';
+        }
+        foreach ($labels as $label) {
+            if ($label === '' || strlen($label) > 63 || !preg_match('/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/', $label)) {
+                return '';
+            }
+        }
+        $tld = end($labels);
+        if (!preg_match('/^[a-z0-9-]{2,63}$/', $tld) || !preg_match('/[a-z]/', $tld)) {
+            return '';
+        }
+        foreach (array('local', 'localhost', 'internal', 'test', 'invalid', 'example') as $reserved_tld) {
+            if ($tld === $reserved_tld) {
+                // 保留域名仅允许 example.com 这类标准示例域名，拒绝 .local 等本地域名。
+                if ($tld !== 'example' || !in_array($host, array('example.com', 'example.org', 'example.net'), true)) {
+                    return '';
+                }
+            }
+        }
     }
 
     return $url;
@@ -1378,7 +1431,7 @@ function concise_friends_validate($input, &$error)
 
     $url = concise_friends_clean_url($url_raw);
     if ($url === '') {
-        $error = '网站地址格式不正确，请填写 http:// 或 https:// 开头的完整地址。';
+        $error = '网站地址格式不正确，请填写有效网址（如 https://example.com）。';
 
         return false;
     }
@@ -1387,7 +1440,7 @@ function concise_friends_validate($input, &$error)
     if ($avatar_raw !== '') {
         $avatar = concise_friends_clean_url($avatar_raw);
         if ($avatar === '') {
-            $error = '头像地址格式不正确，请填写 http:// 或 https:// 开头的图片地址。';
+            $error = '头像地址格式不正确，请填写有效图片网址（如 https://example.com/avatar.png）。';
 
             return false;
         }
@@ -1397,7 +1450,7 @@ function concise_friends_validate($input, &$error)
     if ($backlink_raw !== '') {
         $backlink = concise_friends_clean_url($backlink_raw);
         if ($backlink === '') {
-            $error = '友链页面地址格式不正确，请填写 http:// 或 https:// 开头的完整地址。';
+            $error = '友链页面地址格式不正确，请填写有效网址（如 https://example.com/links）。';
 
             return false;
         }
