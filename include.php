@@ -8,11 +8,11 @@
  * 3. 输出前台 CSS 变量、作者名片与兜底模块 HTML。
  *
  * @package concise
- * @version 1.0.15
+ * @version 1.0.16
  */
 
 if (!defined('CONCISE_VERSION')) {
-    define('CONCISE_VERSION', '1.0.15');
+    define('CONCISE_VERSION', '1.0.16');
 }
 
 RegisterPlugin('Concise', 'ActivePlugin_concise');
@@ -2135,6 +2135,105 @@ function concise_friends_form_html()
     return $html;
 }
 
+
+/**
+ * 友情链接申请频率限制的存储文件路径。
+ *
+ * @return string
+ */
+function concise_friends_rate_file()
+{
+    if (defined('ZBP_PATH')) {
+        $dir = rtrim(ZBP_PATH, '/\\') . '/zb_users/cache/';
+    } else {
+        $dir = dirname(__FILE__) . '/../../../zb_users/cache/';
+    }
+
+    return $dir . 'concise_friends_apply_rate.json';
+}
+
+/**
+ * 查询当前访客距离下次可提交申请还需等待的秒数。
+ *
+ * @return int 0 表示可以提交
+ */
+function concise_friends_rate_wait()
+{
+    $ip = isset($_SERVER['REMOTE_ADDR']) ? trim((string) $_SERVER['REMOTE_ADDR']) : '';
+    if ($ip === '') {
+        return 0;
+    }
+    $fp = @fopen(concise_friends_rate_file(), 'c+');
+    if (!$fp) {
+        return 0;
+    }
+    if (!@flock($fp, LOCK_EX)) {
+        fclose($fp);
+
+        return 0;
+    }
+    $raw = stream_get_contents($fp);
+    $data = json_decode((string) $raw, true);
+    if (!is_array($data)) {
+        $data = array();
+    }
+    $now = time();
+    $wait = 0;
+    if (isset($data[$ip]) && is_numeric($data[$ip])) {
+        $diff = $now - (int) $data[$ip];
+        if ($diff >= 0 && $diff < 60) {
+            $wait = 60 - $diff;
+        }
+    }
+    flock($fp, LOCK_UN);
+    fclose($fp);
+
+    return $wait;
+}
+
+/**
+ * 记录当前访客本次成功提交申请的时间。
+ */
+function concise_friends_rate_mark()
+{
+    $ip = isset($_SERVER['REMOTE_ADDR']) ? trim((string) $_SERVER['REMOTE_ADDR']) : '';
+    if ($ip === '') {
+        return;
+    }
+    $fp = @fopen(concise_friends_rate_file(), 'c+');
+    if (!$fp) {
+        return;
+    }
+    if (!@flock($fp, LOCK_EX)) {
+        fclose($fp);
+
+        return;
+    }
+    $raw = stream_get_contents($fp);
+    $data = json_decode((string) $raw, true);
+    if (!is_array($data)) {
+        $data = array();
+    }
+    $now = time();
+    $clean = array();
+    foreach ($data as $key => $time) {
+        if (is_numeric($time) && ($now - (int) $time) >= 0 && ($now - (int) $time) < 3600) {
+            $clean[$key] = (int) $time;
+        }
+    }
+    $clean[$ip] = $now;
+    if (count($clean) > 500) {
+        arsort($clean);
+        $clean = array_slice($clean, 0, 500, true);
+    }
+    ftruncate($fp, 0);
+    rewind($fp);
+    fwrite($fp, json_encode($clean));
+    fflush($fp);
+    flock($fp, LOCK_UN);
+    fclose($fp);
+}
+
 /**
  * 拦截「朋友」页面请求并渲染独立模板。
  *
@@ -2142,8 +2241,7 @@ function concise_friends_form_html()
  * @param string $url          路由路径
  *
  * @return void|bool
- */
-function concise_ViewAuto_Begin($original_url, $url)
+ */function concise_ViewAuto_Begin($original_url, $url)
 {
     global $zbp;
 
@@ -2198,27 +2296,34 @@ function concise_ViewAuto_Begin($original_url, $url)
                 $state['notice'] = '表单已过期，请刷新页面后重新提交。';
                 $state['notice_type'] = 'error';
             } else {
-                $error = '';
-                $fields = concise_friends_validate($state['form'], $error);
-                if ($fields === false) {
-                    $state['notice'] = $error;
-                    $state['notice_type'] = 'error';
-                } elseif (concise_friends_exists($fields['url'])) {
-                    $state['notice'] = '该网站已经申请或已收录，请勿重复提交。';
+                $rate_wait = concise_friends_rate_wait();
+                if ($rate_wait > 0) {
+                    $state['notice'] = '提交过于频繁，每分钟只能提交一次，请在 ' . $rate_wait . ' 秒后再试。';
                     $state['notice_type'] = 'error';
                 } else {
-                    $status = 'pending';
-                    if (concise_friends_auto_approve() && $fields['backlink'] !== '' && concise_friends_verify_backlink($fields['backlink'])) {
-                        $status = 'approved';
+                    $error = '';
+                    $fields = concise_friends_validate($state['form'], $error);
+                    if ($fields === false) {
+                        $state['notice'] = $error;
+                        $state['notice_type'] = 'error';
+                    } elseif (concise_friends_exists($fields['url'])) {
+                        $state['notice'] = '该网站已经申请或已收录，请勿重复提交。';
+                        $state['notice_type'] = 'error';
+                    } else {
+                        $status = 'pending';
+                        if (concise_friends_auto_approve() && $fields['backlink'] !== '' && concise_friends_verify_backlink($fields['backlink'])) {
+                            $status = 'approved';
+                        }
+                        concise_friends_add($fields, $status);
+                        concise_friends_rate_mark();
+                        if ('approved' === $status) {
+                            concise_friends_redirect('sent=1&auto=1');
+                        }
+                        if (concise_friends_auto_approve()) {
+                            concise_friends_redirect('sent=1&auto=0');
+                        }
+                        concise_friends_redirect('sent=1');
                     }
-                    concise_friends_add($fields, $status);
-                    if ('approved' === $status) {
-                        concise_friends_redirect('sent=1&auto=1');
-                    }
-                    if (concise_friends_auto_approve()) {
-                        concise_friends_redirect('sent=1&auto=0');
-                    }
-                    concise_friends_redirect('sent=1');
                 }
             }
         }
